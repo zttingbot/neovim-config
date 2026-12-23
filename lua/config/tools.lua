@@ -24,7 +24,7 @@ local SERVERS = {
 
   -- Programming languages
   "basedpyright", -- Python
-  "gopls", -- Go; also formats and runs static analysis
+  "gopls", -- Go
   "ruff", -- Python linting; also conform's Python formatter
 
   -- Web

@@ -1,5 +1,7 @@
 ; extends
 
+; Additions to nvim-treesitter's Go indent rules, for cases they get wrong.
+
 ; Line up the `)` of a multi-line call with the line that opened it.
 (argument_list
   ")" @indent.branch)

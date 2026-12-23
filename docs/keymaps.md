@@ -123,9 +123,12 @@ These keys only exist in buffers for files inside a git repository.
 | `<leader>a` | n | Swap parameter with next |
 | `<leader>A` | n | Swap parameter with previous |
 | `<leader>cf` | n, x | Format buffer or selection |
+| `<leader>co` | n | Organize imports |
 | `<M-e>` | i | Fast wrap: move the closing bracket or quote after the next word or expression |
 | `<BS>` | i | Between an empty pair: delete both characters |
 | `<CR>` | i | Between brackets: open an indented block |
+
+Formatting and organizing imports are separate, and neither runs on save. In Go, organizing also adds missing imports and removes unused ones. In Python it only sorts and groups them, following the project's Ruff settings; to remove an unused import, use its code action (`gra`).
 
 With `|` as the cursor:
 
@@ -168,6 +171,7 @@ Neovim's default keymaps, active when a language server is attached.
 | Keys | Mode | Action |
 | --- | --- | --- |
 | `K` | n | Hover documentation |
+| `<C-]>` / `<C-t>` | n | Go to definition / jump back |
 | `grn` | n | Rename symbol |
 | `gra` | n, x | Code action |
 | `grr` | n | References |

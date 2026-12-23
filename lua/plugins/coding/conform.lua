@@ -28,8 +28,11 @@ return {
     -- Formatters are binaries conform runs, not plugins, so each one must be
     -- installed through mason: every formatter listed here must also be in
     -- `lua/config/tools.lua`, under `formatters`, or under `servers` when the
-    -- tool also runs as a language server.
+    -- tool also runs as a language server. gofmt is the exception: it comes
+    -- with Go.
     formatters_by_ft = {
+      -- Same layout as gopls, which can't format only a selection.
+      go = { "gofmt" },
       -- StyLua reads `stylua.toml` at the config root.
       lua = { "stylua" },
       -- Ruff reads `ruff.toml` or `pyproject.toml` (`[tool.ruff]`) from the

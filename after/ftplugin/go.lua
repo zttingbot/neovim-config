@@ -1,10 +1,10 @@
----Go buffers: keys to build, run and test.
+---Go buffers: keys to build, run, test and debug.
 ---
 ---`:nmap <localleader>` lists them. `lua/lang/go/init.lua` explains where the
 ---commands run.
 ---
----In `after/`, because Neovim's own Go file runs later than `ftplugin/` here and
----would overwrite `b:undo_ftplugin`.
+---In `after/`, because Neovim's own Go file runs later than `ftplugin/` here
+---and would overwrite `b:undo_ftplugin`.
 
 local go = require("lang.go")
 
@@ -23,6 +23,7 @@ map("B", go.build_module, "Build Go module")
 map("r", go.run, "Run Go package")
 map("R", go.run_with_args, "Run Go package with arguments")
 map("t", go.test_at_cursor, "Test Go function under cursor")
+map("d", go.debug_test_at_cursor, "Debug Go test under cursor")
 map("p", go.test_package, "Test Go package")
 map("m", go.test_module, "Test Go module")
 map("c", go.cover_package, "Test Go package with coverage")

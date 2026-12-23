@@ -77,7 +77,7 @@ end
 ---the subtests in it, outermost first. Stops at a subtest whose name isn't
 ---written in the call, as in a table of tests. Warns when there is no test.
 ---@return string[]?
-function M.current_test()
+local function current_test()
   local parser = vim.treesitter.get_parser(0, "go", { error = false })
   if not parser then
     vim.notify("Finding the test needs the Go treesitter parser: `:TSInstall go`", vim.log.levels.WARN)
@@ -110,6 +110,46 @@ function M.current_test()
     end
   end
   vim.notify("The cursor isn't in a test function", vim.log.levels.WARN)
+end
+
+---Pattern for `-run` and `-bench` that matches only this test.
+---@param names string[] the test and the subtests in it
+---@return string
+local function test_pattern(names)
+  -- Go matches each part between slashes on its own, also when the slash is in
+  -- a subtest's name.
+  local parts = vim.split(table.concat(names, "/"), "/")
+  return table.concat(
+    vim.tbl_map(function(part)
+      local pattern = part
+        :gsub("[%^%$%.%[%]|()*+?{}\\]", "\\%0")
+        -- Go puts control characters in the name as escapes. It turns the ones
+        -- left out here, which are spaces, into `_` in the pattern too.
+        :gsub(
+          "[%z\1-\8\14-\31\127]",
+          function(char)
+            return "\\\\" .. (({ ["\a"] = "a", ["\b"] = "b" })[char] or ("x%02x"):format(char:byte()))
+          end
+        )
+      return "^" .. pattern .. "$"
+    end, parts),
+    "/"
+  )
+end
+
+---Flags that select only the test at the cursor. Warns when there is none.
+---@param prefix "-"|"-test." for `go test`, or for the test binary it builds
+---@return string[]?
+function M.current_test_args(prefix)
+  local names = current_test()
+  if not names then
+    return
+  end
+  if vim.startswith(names[1], "Benchmark") then
+    -- `-bench` alone would run the package's tests too.
+    return { prefix .. "run=^$", prefix .. "bench=" .. test_pattern(names) }
+  end
+  return { prefix .. "run=" .. test_pattern(names) }
 end
 
 return M

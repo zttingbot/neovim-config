@@ -84,11 +84,22 @@ return {
   },
   ---Use the colorscheme's debugger colors. nvim-dap would otherwise draw its
   ---signs in the sign column's color, and it keeps signs that already exist.
-  config = function()
+  ---Then add the languages other specs pass in `opts`.
+  ---@param _ LazyPlugin
+  ---@param opts { adapters?: table<string, dap.Adapter|dap.AdapterFactory>, configurations?: table<string, dap.Configuration[]> }
+  config = function(_, opts)
     vim.fn.sign_define("DapBreakpoint", { text = "●", texthl = "DapBreakpoint" })
     vim.fn.sign_define("DapBreakpointRejected", { text = "○", texthl = "DapBreakpointRejected" })
     -- `Visual`: the default, `debugPC`, has no background in a transparent
     -- colorscheme, which would leave the current line unmarked.
     vim.fn.sign_define("DapStopped", { text = "→", texthl = "DapStopped", linehl = "Visual" })
+
+    local dap = require("dap")
+    for name, adapter in pairs(opts.adapters or {}) do
+      dap.adapters[name] = adapter
+    end
+    for filetype, configurations in pairs(opts.configurations or {}) do
+      dap.configurations[filetype] = configurations
+    end
   end,
 }

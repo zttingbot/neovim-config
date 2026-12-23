@@ -1,4 +1,4 @@
----Go commands: build, run, test and coverage, no plugin dependencies.
+---Go commands: build, run, test, coverage and debug. Only debug needs a plugin.
 ---
 ---`after/ftplugin/go.lua` maps them to keys; the config's `init.lua` doesn't
 ---load this module. Each other file in this folder does one part of the work.
@@ -9,6 +9,8 @@
 ---@see https://pkg.go.dev/cmd/go
 
 local coverage = require("lang.go.coverage")
+local debug_session = require("lang.go.debug")
+local files = require("lang.go.files")
 local output = require("lang.go.output")
 local quickfix = require("lang.go.quickfix")
 local target = require("lang.go.target")
@@ -27,31 +29,13 @@ local last_command
 -- Offer the last arguments again at the prompt.
 local last_run_args = ""
 
----Save modified Go files, because Go reads them from disk.
----@return boolean saved
-local function save_go_files()
-  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-    local is_go = vim.list_contains({ "go", "gomod", "gowork" }, vim.bo[buf].filetype)
-    if is_go and vim.bo[buf].modified and vim.bo[buf].buftype == "" and vim.api.nvim_buf_get_name(buf) ~= "" then
-      local ok, err = pcall(vim.api.nvim_buf_call, buf, function()
-        vim.cmd("silent update")
-      end)
-      if not ok then
-        vim.notify("Couldn't save, so nothing ran: " .. err, vim.log.levels.WARN)
-        return false
-      end
-    end
-  end
-  return true
-end
-
 ---@param command user.go.Command
 local function start(command)
   if vim.fn.executable("go") == 0 then
     vim.notify("`go` isn't on `$PATH`", vim.log.levels.WARN)
     return
   end
-  if not save_go_files() then
+  if not files.save() then
     return
   end
   last_command = command
@@ -137,47 +121,14 @@ function M.run_with_args()
   end)
 end
 
----Pattern for `-run` and `-bench` that matches only this test.
----@param names string[] the test and the subtests in it
----@return string
-local function test_pattern(names)
-  -- Go matches each part between slashes on its own, also when the slash is in
-  -- a subtest's name.
-  local parts = vim.split(table.concat(names, "/"), "/")
-  return table.concat(
-    vim.tbl_map(function(part)
-      local pattern = part
-        :gsub("[%^%$%.%[%]|()*+?{}\\]", "\\%0")
-        -- Go puts control characters in the name as escapes. It turns the ones
-        -- left out here, which are spaces, into `_` in the pattern too.
-        :gsub(
-          "[%z\1-\8\14-\31\127]",
-          function(char)
-            return "\\\\" .. (({ ["\a"] = "a", ["\b"] = "b" })[char] or ("x%02x"):format(char:byte()))
-          end
-        )
-      return "^" .. pattern .. "$"
-    end, parts),
-    "/"
-  )
-end
-
 -- `-fullpath` because failures otherwise name only the file, not its folder.
 -- `-count=1` runs the tests even when Go has a cached result.
 
 function M.test_at_cursor()
-  local names = target.current_test()
-  if not names then
-    return
+  local args = target.current_test_args("-")
+  if args then
+    on_package(vim.list_extend({ "test", "-fullpath", "-count=1", "-v" }, args))
   end
-  local args = { "test", "-fullpath", "-count=1", "-v" }
-  if vim.startswith(names[1], "Benchmark") then
-    -- `-bench` alone would run the package's tests too.
-    vim.list_extend(args, { "-run=^$", "-bench=" .. test_pattern(names) })
-  else
-    table.insert(args, "-run=" .. test_pattern(names))
-  end
-  on_package(args)
 end
 
 function M.test_package()
@@ -207,5 +158,7 @@ function M.rerun()
 end
 
 M.toggle_output = output.toggle
+
+M.debug_test_at_cursor = debug_session.test_at_cursor
 
 return M

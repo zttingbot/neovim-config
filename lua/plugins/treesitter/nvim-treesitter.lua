@@ -33,6 +33,10 @@ local PARSERS = {
   "gitcommit",
 
   -- Programming languages
+  "go",
+  "gomod", -- go.mod
+  "gosum", -- go.sum
+  "gowork", -- go.work
   "python",
 
   -- Web
@@ -90,8 +94,12 @@ return {
         vim.wo[0][0].foldmethod = "expr"
         vim.wo[0][0].foldexpr = "v:lua.vim.treesitter.foldexpr()"
         -- nvim-treesitter's indent is experimental; it replaces the filetype
-        -- indent script only in buffers with a parser.
-        vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+        -- indent script only for languages it has indent rules for. Without
+        -- rules it would put every new line at column 0.
+        local lang = vim.treesitter.language.get_lang(vim.bo[args.buf].filetype)
+        if lang and #vim.treesitter.query.get_files(lang, "indents") > 0 then
+          vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+        end
       end,
     })
   end,

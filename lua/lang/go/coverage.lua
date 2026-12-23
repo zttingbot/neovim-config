@@ -1,4 +1,4 @@
----Marks in the sign column for the lines no Go test ran.
+---Marks in the sign column for the lines Go tests ran and those they missed.
 
 local M = {}
 
@@ -7,9 +7,9 @@ M.profile = vim.fs.joinpath(vim.fn.stdpath("run"), ("go-cover-%d.out"):format(vi
 
 local namespace = vim.api.nvim_create_namespace("user_go_coverage")
 
----Uncovered lines of each file, by path.
----@type table<string, integer[]>
-local uncovered = {}
+---Whether each measured line ran, by path and line number.
+---@type table<string, table<integer, boolean>>
+local measured = {}
 ---@type { sec: integer, nsec: integer }
 local measured_at = { sec = 0, nsec = 0 }
 
@@ -17,33 +17,44 @@ local measured_at = { sec = 0, nsec = 0 }
 ---@type table<integer, true>
 local watched = {}
 
----Read the uncovered lines from the profile, whose lines look like
----`example.com/app/user/user.go:12.20,14.3 2 0`: a range, its number of
----statements and how often it ran.
----@param package_dir string
----@return table<string, integer[]>
-local function read_profile(package_dir)
-  local ran, missed = {}, {}
-  for _, line in ipairs(vim.fn.readfile(M.profile)) do
-    local file, first, last, last_col, runs = line:match("([^/]+):(%d+)%.%d+,(%d+)%.(%d+) %d+ (%d+)$")
-    if file then
-      -- A profile names files by import path, but covers only this package.
-      local path = vim.fs.joinpath(package_dir, file)
-      local lines = tonumber(runs) > 0 and ran or missed
-      lines[path] = lines[path] or {}
-      -- The end is exclusive, so column 1 leaves that line out.
-      for lnum = tonumber(first), tonumber(last) - (last_col == "1" and 1 or 0) do
-        lines[path][lnum] = true
-      end
+---Name of the module in a folder, which starts its packages' import paths.
+---@param root string
+---@return string?
+local function module_name(root)
+  for line in io.lines(vim.fs.joinpath(root, "go.mod")) do
+    local name = line:match('^module%s+"?([^%s"]+)')
+    if name then
+      return name
     end
   end
+end
 
+---Read which lines ran from the profile, whose lines look like
+---`example.com/app/user/user.go:12.20,14.3 2 0`: a range, its number of
+---statements and how often it ran.
+---@param pkg user.go.Package
+---@return table<string, table<integer, boolean>>
+local function read_profile(pkg)
+  local prefix = pkg.in_module and (module_name(pkg.cwd) or "") .. "/"
   local result = {}
-  for path, lines in pairs(missed) do
-    -- `if err != nil {` ran even when its body didn't, and is in both ranges.
-    result[path] = vim.tbl_filter(function(lnum)
-      return not (ran[path] and ran[path][lnum])
-    end, vim.tbl_keys(lines))
+  for _, line in ipairs(vim.fn.readfile(M.profile)) do
+    local file, first, last, last_col, runs = line:match("^(.+):(%d+)%.%d+,(%d+)%.(%d+) %d+ (%d+)$")
+    if file then
+      local path
+      if prefix and vim.startswith(file, prefix) then
+        path = vim.fs.joinpath(pkg.cwd, file:sub(#prefix + 1))
+      else
+        -- Outside a module there is no import path, only one folder.
+        path = vim.fs.joinpath(pkg.dir, vim.fs.basename(file))
+      end
+      result[path] = result[path] or {}
+      -- The end is exclusive, so column 1 leaves that line out.
+      for lnum = tonumber(first), tonumber(last) - (last_col == "1" and 1 or 0) do
+        -- `if err != nil {` ran even when its body didn't, and is in both
+        -- ranges.
+        result[path][lnum] = result[path][lnum] or tonumber(runs) > 0
+      end
+    end
   end
   return result
 end
@@ -57,7 +68,7 @@ local function drop_on_change(buf, path)
     return
   end
   local function drop()
-    uncovered[path] = nil
+    measured[path] = nil
     vim.api.nvim_buf_clear_namespace(buf, namespace, 0, -1)
   end
   watched[buf] = vim.api.nvim_buf_attach(buf, false, {
@@ -70,7 +81,7 @@ local function drop_on_change(buf, path)
     -- `:edit` detaches instead of reloading, as does closing the file.
     on_detach = function()
       watched[buf] = nil
-      uncovered[path] = nil
+      measured[path] = nil
     end,
   }) or nil
 end
@@ -90,18 +101,18 @@ end
 local function mark_buffer(buf)
   vim.api.nvim_buf_clear_namespace(buf, namespace, 0, -1)
   local path = vim.fs.normalize(vim.api.nvim_buf_get_name(buf))
-  local lines = uncovered[path]
+  local lines = measured[path]
   -- In a file changed since, the line numbers may be wrong.
   if not lines or vim.bo[buf].modified or changed_since_measured(path) then
     return
   end
   drop_on_change(buf, path)
-  local count = vim.api.nvim_buf_line_count(buf)
-  for _, lnum in ipairs(lines) do
-    if lnum <= count then
+  for lnum, text in ipairs(vim.api.nvim_buf_get_lines(buf, 0, -1, false)) do
+    -- A range also holds the blank lines and comments between its statements.
+    if lines[lnum] ~= nil and text:find("%S") and not text:find("^%s*//") then
       vim.api.nvim_buf_set_extmark(buf, namespace, lnum - 1, 0, {
         sign_text = "▌",
-        sign_hl_group = "DiagnosticSignWarn",
+        sign_hl_group = lines[lnum] and "DiagnosticSignOk" or "DiagnosticSignWarn",
         -- Above git changes and diagnostics; the column fits one sign.
         priority = 20,
       })
@@ -117,22 +128,22 @@ local function mark_loaded_buffers()
   end
 end
 
----Mark the uncovered lines in the profile a test run just wrote.
----@param package_dir string the tested package
+---Mark the lines in the profile a test run just wrote.
+---@param pkg user.go.Package the tested package, or one in the tested module
 ---@param started { sec: integer, nsec: integer } when the run started
-function M.load(package_dir, started)
+function M.load(pkg, started)
   -- A run that doesn't compile writes none.
   if vim.fn.filereadable(M.profile) == 0 then
     return
   end
-  uncovered, measured_at = read_profile(package_dir), started
+  measured, measured_at = read_profile(pkg), started
   -- So a later run that writes none doesn't show this one again.
   vim.fn.delete(M.profile)
   mark_loaded_buffers()
 end
 
 function M.clear()
-  uncovered = {}
+  measured = {}
   mark_loaded_buffers()
 end
 

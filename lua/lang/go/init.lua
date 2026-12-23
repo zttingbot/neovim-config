@@ -17,11 +17,13 @@ local target = require("lang.go.target")
 
 local M = {}
 
+local COVER_FLAG = "-coverprofile=" .. coverage.profile
+
 ---@class user.go.Command
 ---@field args string[]
 ---@field cwd string
 ---@field title string
----@field coverage_dir? string package folder to mark uncovered lines in
+---@field covers? user.go.Package where to mark lines, if the command measures coverage
 
 ---@type user.go.Command?
 local last_command
@@ -48,21 +50,21 @@ local function start(command)
       vim.notify(command.title .. " failed" .. hint, vim.log.levels.WARN)
     end
     -- Failing tests still measure coverage.
-    if command.coverage_dir then
-      coverage.load(command.coverage_dir, started)
+    if command.covers then
+      coverage.load(command.covers, started)
     end
   end)
 end
 
 ---@param args string[] arguments to Go
 ---@param cwd string
----@param coverage_dir? string
-local function start_go(args, cwd, coverage_dir)
+---@param covers? user.go.Package
+local function start_go(args, cwd, covers)
   start({
     args = vim.list_extend({ "go" }, args),
     cwd = cwd,
     title = "go " .. table.concat(args, " "),
-    coverage_dir = coverage_dir,
+    covers = covers,
   })
 end
 
@@ -72,16 +74,17 @@ end
 local function on_package(args, covers)
   local pkg = target.current_package()
   if pkg then
-    start_go(vim.list_extend(args, { pkg.arg }), pkg.cwd, covers and pkg.dir or nil)
+    start_go(vim.list_extend(args, { pkg.arg }), pkg.cwd, covers and pkg or nil)
   end
 end
 
 ---Run Go on every package in the current module.
 ---@param args string[] arguments to Go, without the packages
-local function on_module(args)
+---@param covers? boolean whether the command measures coverage
+local function on_module(args, covers)
   local pkg = target.current_package()
   if pkg and pkg.in_module then
-    start_go(vim.list_extend(args, { "./..." }), pkg.cwd)
+    start_go(vim.list_extend(args, { "./..." }), pkg.cwd, covers and pkg or nil)
   elseif pkg then
     vim.notify("No `go.mod` in this folder or above it", vim.log.levels.WARN)
   end
@@ -141,9 +144,21 @@ function M.test_module()
   on_module({ "test", "-fullpath" })
 end
 
----Test the current package and mark the lines no test ran.
+-- The same tests as above, marking the lines they ran and those they missed.
+
+function M.cover_test_at_cursor()
+  local args = target.current_test_args("-")
+  if args then
+    on_package(vim.list_extend({ "test", "-fullpath", "-count=1", "-v", COVER_FLAG }, args), true)
+  end
+end
+
 function M.cover_package()
-  on_package({ "test", "-fullpath", "-count=1", "-coverprofile=" .. coverage.profile }, true)
+  on_package({ "test", "-fullpath", "-count=1", COVER_FLAG }, true)
+end
+
+function M.cover_module()
+  on_module({ "test", "-fullpath", COVER_FLAG }, true)
 end
 
 M.clear_coverage = coverage.clear

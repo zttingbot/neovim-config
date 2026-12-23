@@ -45,14 +45,24 @@ local function expect_quickfix(dir, want)
   end)
 end
 
----@return integer[] lines marked as uncovered in the current buffer
-local function uncovered_lines()
-  return n.exec_lua(function()
+---@param covered boolean
+---@return integer[] lines marked as covered or uncovered in the current buffer
+local function marked_lines(covered)
+  return n.exec_lua(function(group)
     local ns = vim.api.nvim_create_namespace("user_go_coverage")
-    return vim.tbl_map(function(mark)
-      return mark[2] + 1
-    end, vim.api.nvim_buf_get_extmarks(0, ns, 0, -1, {}))
-  end)
+    local lines = {}
+    for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(0, ns, 0, -1, { details = true })) do
+      if mark[4].sign_hl_group == group then
+        table.insert(lines, mark[2] + 1)
+      end
+    end
+    return lines
+  end, covered and "DiagnosticSignOk" or "DiagnosticSignWarn")
+end
+
+---@return integer[]
+local function uncovered_lines()
+  return marked_lines(false)
 end
 
 t.describe("Go commands", function()
@@ -331,13 +341,84 @@ func Sign(x int) int {
       },
       GO_MOD,
     })
-    n.feed([[\c]])
+    n.feed([[\cp]])
     t.retry(nil, 30000, function()
       local lines = uncovered_lines()
       -- Go versions differ on whether the closing brace on line 7 counts.
       t.eq({ 5, 6, #lines == 3 and 7 or nil }, lines)
     end)
-    n.feed([[\C]])
+    n.feed([[\cc]])
+    t.eq({}, uncovered_lines())
+    t.eq({}, marked_lines(true))
+  end)
+
+  t.it("mark covered lines, but not blank lines or comments", function()
+    config.open_project({
+      { "a.go", "package a\n\n// A adds.\nfunc A() int {\n\tx := 1\n\n\t// Why.\n\tx++\n\treturn x\n}" },
+      { "a_test.go", 'package a\n\nimport "testing"\n\nfunc TestA(t *testing.T) { A() }' },
+      GO_MOD,
+    })
+    n.feed([[\cp]])
+    t.retry(nil, 30000, function()
+      local lines = marked_lines(true)
+      -- Go versions differ on whether the function's own lines count.
+      local body = vim.tbl_filter(function(lnum)
+        return lnum > 4 and lnum < 10
+      end, lines)
+      t.eq({ 5, 8, 9 }, body)
+    end)
+    t.eq({}, uncovered_lines())
+  end)
+
+  t.it("cover only the test under the cursor", function()
+    config.need_parsers("go")
+    local dir = config.open_project({
+      {
+        "a_test.go",
+        'package a\n\nimport "testing"\n\nfunc TestOne(t *testing.T) { One() }\n\nfunc TestTwo(t *testing.T) { Two() }',
+      },
+      { "a.go", "package a\n\nfunc One() int {\n\treturn 1\n}\n\nfunc Two() int {\n\treturn 2\n}" },
+      GO_MOD,
+    })
+    n.feed([[5G\ct]])
+    n.command("edit " .. dir .. "/a.go")
+    t.retry(nil, 30000, function()
+      assert(vim.list_contains(marked_lines(true), 4), "One isn't covered")
+      assert(vim.list_contains(uncovered_lines(), 8), "Two isn't uncovered")
+    end)
+  end)
+
+  t.it("cover a module, but not others in the workspace", function()
+    local files = { { "go.work", "go 1.21\n\nuse (\n\t./app\n\t./other\n)" } }
+    for _, module in ipairs({ "app", "other" }) do
+      table.insert(files, { module .. "/go.mod", ("module example.com/%s\n\ngo 1.21"):format(module) })
+      -- The same file name in two packages, and different lines covered.
+      for _, pkg in ipairs({ "a", "b" }) do
+        local call = pkg == "a" and "F(true)" or "F(false)"
+        vim.list_extend(files, {
+          {
+            ("%s/%s/f.go"):format(module, pkg),
+            ("package %s\n\nfunc F(x bool) int {\n\tif x {\n\t\treturn 1\n\t}\n\treturn 2\n}"):format(pkg),
+          },
+          {
+            ("%s/%s/f_test.go"):format(module, pkg),
+            ('package %s\n\nimport "testing"\n\nfunc TestF(t *testing.T) { %s }'):format(pkg, call),
+          },
+        })
+      end
+    end
+    local dir = config.open_project(files)
+    n.command("edit " .. dir .. "/app/b/f.go")
+    n.feed([[\cm]])
+    t.retry(nil, 30000, function()
+      assert(vim.list_contains(uncovered_lines(), 5), "no marks in b")
+      assert(vim.list_contains(marked_lines(true), 7), "no covered lines in b")
+    end)
+    n.command("edit " .. dir .. "/app/a/f.go")
+    assert(vim.list_contains(marked_lines(true), 5), "no covered lines in a")
+    assert(vim.list_contains(uncovered_lines(), 7), "no marks in a")
+    n.command("edit " .. dir .. "/other/a/f.go")
+    t.eq({}, marked_lines(true))
     t.eq({}, uncovered_lines())
   end)
 
@@ -347,7 +428,7 @@ func Sign(x int) int {
       { "a_test.go", 'package a\n\nimport "testing"\n\nfunc TestA(t *testing.T) {}' },
       GO_MOD,
     })
-    n.feed([[\c]])
+    n.feed([[\cp]])
     t.retry(nil, 30000, function()
       assert(#uncovered_lines() > 0, "no marks")
     end)
@@ -357,7 +438,7 @@ func Sign(x int) int {
     n.command("edit")
     t.eq({}, uncovered_lines())
 
-    n.feed([[\c]])
+    n.feed([[\cp]])
     t.retry(nil, 30000, function()
       assert(#uncovered_lines() > 0, "no marks after measuring again")
     end)
@@ -370,7 +451,7 @@ func Sign(x int) int {
       GO_MOD,
     })
     for _, reload in ipairs({ "checktime", "edit" }) do
-      n.feed([[\c]])
+      n.feed([[\cp]])
       t.retry(nil, 30000, function()
         assert(#uncovered_lines() > 0, "no marks before " .. reload)
       end)

@@ -7,3 +7,11 @@
 local map = vim.keymap.set
 
 map("n", "<Esc>", "<cmd>nohlsearch<CR>", { desc = "Clear search highlight" })
+
+-- Formatting (`<leader>cf`) never adds or removes imports.
+map("n", "<leader>co", function()
+  vim.lsp.buf.code_action({
+    context = { only = { "source.organizeImports" }, diagnostics = {} },
+    apply = true,
+  })
+end, { desc = "Organize imports" })

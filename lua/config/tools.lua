@@ -24,6 +24,7 @@ local SERVERS = {
 
   -- Programming languages
   "basedpyright", -- Python
+  "gopls", -- Go
   "ruff", -- Python linting; also conform's Python formatter
 
   -- Web
@@ -53,6 +54,7 @@ local LINTERS = {
 ---them.
 local DEBUGGERS = {
   "debugpy", -- Python
+  "delve", -- Go
 }
 
 return {

@@ -149,7 +149,12 @@ func main() {
     })
     n.feed([[\r]])
     expect_output("listening")
+    local old = n.exec_lua("return vim.fn.bufnr('^term://')")
     n.feed([[\l]])
+    -- The old program printed the same text, so wait until its output closes.
+    t.retry(nil, 30000, function()
+      t.eq(false, n.exec_lua("return vim.api.nvim_buf_is_valid(...)", old))
+    end)
     expect_output("listening")
 
     n.feed([[\o]])

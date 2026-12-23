@@ -111,14 +111,17 @@ function M.type(filetype, keys)
 end
 
 ---Create a project in a temporary folder and open its first file.
----@param files { [1]: string, [2]: string }[] name and content
+---@param files { [1]: string, [2]: string }[] path and content
+---@return string dir
 function M.open_project(files)
   local dir = vim.fn.tempname()
-  vim.fn.mkdir(dir, "p")
   for _, file in ipairs(files) do
-    vim.fn.writefile(vim.split(file[2], "\n"), vim.fs.joinpath(dir, file[1]))
+    local path = vim.fs.joinpath(dir, file[1])
+    vim.fn.mkdir(vim.fs.dirname(path), "p")
+    vim.fn.writefile(vim.split(file[2], "\n"), path)
   end
   n.command("edit " .. vim.fs.joinpath(dir, files[1][1]))
+  return dir
 end
 
 return M

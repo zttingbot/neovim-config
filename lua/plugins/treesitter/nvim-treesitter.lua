@@ -79,7 +79,8 @@ return {
     })
 
     ---Use treesitter for highlighting, folds and indent in buffers whose
-    ---filetype has a parser installed; other buffers keep the regex syntax.
+    ---filetype has a parser installed; other buffers keep the regex syntax. A
+    ---buffer opened before its parser was installed needs `:e`.
     vim.api.nvim_create_autocmd("FileType", {
       group = vim.api.nvim_create_augroup("user_treesitter", { clear = true }),
       desc = "Enable treesitter highlight, folds and indent",

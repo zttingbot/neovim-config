@@ -1,8 +1,15 @@
 ---nvim-surround: add, change and delete the pair around existing text.
 ---
 ---A pair (surround) is brackets, quotes, an HTML tag or a function call.
----`docs/keymaps.md` has examples, and searching `:FzfLua keymaps` for
----"surround" lists its keys.
+---Searching `:FzfLua keymaps` for "surround" lists its keys. With the cursor on
+---`word`:
+---
+---    ysiw)          word    →  (word)
+---    ysiw(          word    →  ( word )
+---    cs)"           (word)  →  "word"
+---    ds"            "word"  →  word
+---    ysiwtb<CR>     word    →  <b>word</b>
+---    ysiwflen<CR>   word    →  len(word)
 ---
 ---In visual mode `S` no longer deletes the selected lines to type over them;
 ---`c` still does that.

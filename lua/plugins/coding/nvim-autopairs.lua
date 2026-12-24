@@ -22,7 +22,8 @@ local KEYS = {
   { "<BS>", autopairs("autopairs_bs"), mode = "i", expr = true, replace_keycodes = false, desc = "Delete pair" },
   { "<CR>", autopairs("completion_confirm"), mode = "i", expr = true, replace_keycodes = false, desc = "Open block" },
   -- Right after an opening character: pick where to put its closing one (end of
-  -- the next word, expression, ...) to wrap existing text.
+  -- the next word, expression, ...) to wrap existing text. Press the letter
+  -- shown at that place, or `$` for the end of the line.
   { "<M-e>", "<Esc>l<cmd>lua require('nvim-autopairs.fastwrap').show()<CR>", mode = "i", desc = "Fast wrap" },
 }
 

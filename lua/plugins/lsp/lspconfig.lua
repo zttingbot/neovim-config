@@ -12,8 +12,9 @@
 ---that are both a formatter and a server (e.g. stylua) are never started as
 ---servers unless they are in the servers list.
 ---
----Keymaps are Neovim's defaults (`:help lsp-defaults`), listed in
----`docs/keymaps.md`. `:checkhealth vim.lsp` shows which servers are attached.
+---Keymaps are Neovim's defaults (`:help lsp-defaults`). `:checkhealth vim.lsp`
+---shows which servers are attached. A buffer opened before its server was
+---installed has none until `:e` reopens it.
 ---@see https://github.com/neovim/nvim-lspconfig
 ---@see :help lsp
 

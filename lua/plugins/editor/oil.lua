@@ -78,6 +78,7 @@ local BUFFER_KEYS = {
   ["<C-t>"] = { "actions.select", opts = { tab = true } },
   ["<C-p>"] = "actions.preview",
   ["<C-r>"] = "actions.refresh",
+  -- Unlike `q`, keeps the split and brings back the previous buffer in it.
   ["<C-c>"] = { "actions.close", mode = "n" },
   ["`"] = { "actions.cd", mode = "n" },
   ["g~"] = { "actions.cd", opts = { scope = "tab" }, mode = "n" },

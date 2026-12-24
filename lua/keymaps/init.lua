@@ -1,7 +1,8 @@
 ---Maps the keys that neither lazy.nvim nor a plugin's own option maps.
 ---
 ---A plugin's keys are in its spec. The other files in this folder only list
----the keys that belong to no plugin.
+---the keys that belong to no plugin. Specs require this module, so it must
+---never require them.
 ---@see :help lazy.nvim.txt
 
 local M = {}

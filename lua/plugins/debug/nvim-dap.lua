@@ -61,11 +61,14 @@ local KEYS = {
   { "<leader>db", dap("toggle_breakpoint"), desc = "Toggle breakpoint" },
   { "<leader>dB", set_conditional_breakpoint, desc = "Set conditional breakpoint" },
   { "<leader>dc", dap("continue"), desc = "Start or continue debugging" },
+  -- After `<leader>dc`, this debugs whichever file or package is open now. A
+  -- module or test started with its own key stays the same.
   { "<leader>dl", dap("run_last"), desc = "Rerun last session" },
   { "<leader>dn", dap("step_over"), desc = "Step over" },
   { "<leader>di", dap("step_into"), desc = "Step into" },
   { "<leader>do", dap("step_out"), desc = "Step out" },
   { "<leader>dt", dap("terminate"), desc = "Stop debugging" },
+  -- `<CR>` expands the entry under the cursor.
   { "<leader>dv", toggle_sidebar("scopes"), desc = "Toggle variables" },
   { "<leader>df", toggle_sidebar("frames"), desc = "Toggle call stack" },
   { "<leader>de", evaluate, desc = "Evaluate expression" },

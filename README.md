@@ -39,17 +39,15 @@ A personal Neovim configuration built on [lazy.nvim](https://github.com/folke/la
 
 4. When the installs finish, restart Neovim and run `:checkhealth` to find anything missing. `:checkhealth mason` shows tool-install problems.
 
+## Keys
+
+`<leader>` is Space and `<localleader>` is `\`. Press `<leader>fk` to search every keymap.
+
 ## Update
 
 - `:Lazy update` updates plugins and writes the new commits to `lazy-lock.json`. Commit that file to pin the same versions on every machine.
 - `:MasonToolsUpdate` updates language servers, formatters, linters and debuggers.
 
-## Add a plugin
+## Test
 
-In Claude Code, run `/add-plugin <owner/repo>`, e.g. `/add-plugin folke/trouble.nvim`, or just ask it to add the plugin.
-
-## Documentation
-
-- [Architecture](docs/architecture.md): how the config starts up, loads plugins and wires up language servers, and where to make common changes.
-- [Keymaps](docs/keymaps.md): every shortcut, grouped by task.
-- [Style](STYLE.md): how the Lua files are written.
+`make test` runs every test, and `make test TEST_FILE=test/functional/lang/go` only those in a folder. The first run downloads Neovim's test framework. Tests whose tools aren't installed are skipped.

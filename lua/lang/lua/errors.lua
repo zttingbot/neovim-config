@@ -1,7 +1,7 @@
 ---Finds the places that the output of a failed Lua command names.
 ---
 ---These come from error messages, tracebacks and busted's failures. Also
----explains failures caused by a missing busted.
+---explains failures caused by a missing busted or LuaCov.
 ---
 ---busted prints the reason of a pending test like a failure, so it is listed
 ---too when another test fails.
@@ -74,6 +74,8 @@ function M.explain(lines)
   for _, line in ipairs(lines) do
     if line:find("module 'busted.runner' not found", 1, true) then
       return "this project's Lua doesn't have busted"
+    elseif line:find("LuaCov not found on the system", 1, true) then
+      return "this project's Lua doesn't have LuaCov"
     end
   end
 end

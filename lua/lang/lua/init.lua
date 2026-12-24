@@ -19,6 +19,7 @@ return {
   target = target.find,
   parse_line = errors.parse_line,
   explain = errors.explain,
+  coverage = require("lang.lua.coverage"),
 
   ---@param file user.lua.File
   run = function(file)

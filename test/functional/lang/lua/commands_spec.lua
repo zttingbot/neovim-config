@@ -1,4 +1,4 @@
----Lua commands: run, test and rerun.
+---Lua commands: run, test, rerun and coverage.
 ---
 ---Neovim's current directory is never in the project, so these also check that
 ---a command finds the project and interpreter of the current file.
@@ -11,8 +11,9 @@ local lua = require("test.helpers.lua")
 
 local expect_output = lang.expect_output
 local expect_quickfix = lang.expect_quickfix
+local marked_lines = lang.marked_lines
 
----Create a project with busted and open its first file.
+---Create a project with busted and LuaCov, and open its first file.
 ---@param files { [1]: string, [2]: string }[] path and content
 ---@return string dir
 local function open_project(files)
@@ -36,6 +37,9 @@ t.describe("Lua commands", function()
     t.eq("Test Lua test or group under cursor", desc([[\t]]))
     t.eq("Test Lua file", desc([[\p]]))
     t.eq("Test Lua project", desc([[\m]]))
+    t.eq("Cover Lua test or group under cursor", desc([[\ct]]))
+    t.eq("Cover Lua file", desc([[\cp]]))
+    t.eq("Cover Lua project", desc([[\cm]]))
     t.eq("Rerun last command", desc([[\l]]))
     t.eq("Toggle output", desc([[\o]]))
     t.eq(nil, desc([[\b]]))
@@ -152,6 +156,75 @@ end)]],
     n.feed([[\p]])
     t.retry(nil, 5000, function()
       assert(n.exec_capture("messages"):find("this project's Lua doesn't have busted", 1, true))
+    end)
+  end)
+
+  t.it("explain that LuaCov is missing", function()
+    local dir = open_project({ { "spec/a_spec.lua", 'it("a", function() end)' } })
+    -- Hides the installed LuaCov.
+    local lines = vim.fn.readfile(dir .. "/lua")
+    table.insert(lines, #lines, [[set -- -e 'package.preload["luacov.runner"] = error' "$@"]])
+    vim.fn.writefile(lines, dir .. "/lua")
+    n.feed([[\cp]])
+    t.retry(nil, 5000, function()
+      assert(n.exec_capture("messages"):find("this project's Lua doesn't have LuaCov", 1, true))
+    end)
+  end)
+
+  t.it("mark covered and uncovered lines until cleared, also when a test fails", function()
+    local dir = open_project({
+      { "spec/sign_spec.lua", 'it("a", function()\n  assert.equal(0, require("sign")(1))\nend)' },
+      {
+        "src/sign.lua",
+        "return function(x)\n  -- Why.\n  if x < 0 then\n    return -1\n  end\n\n  return 1\nend",
+      },
+    })
+    n.feed([[\cp]])
+    n.command("edit " .. dir .. "/src/sign.lua")
+    t.retry(nil, 30000, function()
+      t.eq({ 4 }, marked_lines(false))
+    end)
+    t.eq({ 3, 7 }, marked_lines(true))
+    expect_quickfix(dir, { "spec/sign_spec.lua:2" })
+    local left = n.fn.readdir(dir)
+    table.sort(left)
+    t.eq({ "lua", "spec", "src" }, left)
+
+    n.feed([[\cc]])
+    t.eq({}, marked_lines(false))
+    t.eq({}, marked_lines(true))
+  end)
+
+  t.it("cover the test under the cursor, or the project without what `.luacov` excludes", function()
+    local dir = open_project({
+      {
+        "spec/a_spec.lua",
+        [[
+local a = require("a")
+
+it("one", function()
+  a.one()
+end)
+
+it("two", function()
+  a.two()
+end)]],
+      },
+      { "src/a.lua", "local M = {}\nfunction M.one()\n  return 1\nend\nfunction M.two()\n  return 2\nend\nreturn M" },
+      { ".luacov", 'return { exclude = { "_spec$" } }' },
+    })
+    n.feed([[4G\ct]])
+    n.command("edit " .. dir .. "/src/a.lua")
+    t.retry(nil, 30000, function()
+      t.eq({ 6 }, marked_lines(false))
+    end)
+    n.command("edit " .. dir .. "/spec/a_spec.lua")
+    t.eq({}, marked_lines(true))
+    n.feed([[\cm]])
+    n.command("edit " .. dir .. "/src/a.lua")
+    t.retry(nil, 30000, function()
+      t.eq({}, marked_lines(false))
+      assert(vim.list_contains(marked_lines(true), 6))
     end)
   end)
 

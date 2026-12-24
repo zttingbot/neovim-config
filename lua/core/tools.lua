@@ -55,6 +55,7 @@ local LINTERS = {
 local DEBUGGERS = {
   "debugpy", -- Python
   "delve", -- Go
+  "local-lua-debugger-vscode", -- Lua
 }
 
 return {

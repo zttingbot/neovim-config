@@ -4,15 +4,27 @@ A personal Neovim configuration built on [lazy.nvim](https://github.com/folke/la
 
 ## Requirements
 
+### General
+
 - Neovim 0.12 or later
 - git
-- A [Nerd Font](https://www.nerdfonts.com) set as the terminal font
-- [fzf](https://github.com/junegunn/fzf); [ripgrep](https://github.com/BurntSushi/ripgrep) and [fd](https://github.com/sharkdp/fd) are optional but faster
+- [fzf](https://github.com/junegunn/fzf)
 - The [tree-sitter CLI](https://github.com/tree-sitter/tree-sitter/tree/master/crates/cli) and a C compiler, to build parsers
+- curl or wget, unzip, tar and gzip, to install tools
+- A [Nerd Font](https://www.nerdfonts.com) set as the terminal font
 - A clipboard provider: wl-clipboard on Wayland, xclip or xsel on X11
-- curl or wget, unzip, tar and gzip, which Mason uses to download and unpack tools
-- Node.js with npm, for the Bash, JSON, YAML, HTML, CSS and TypeScript servers and Prettier
-- Python 3 with the `venv` module, for basedpyright and debugpy
+
+Optional, for faster searches: [ripgrep](https://github.com/BurntSushi/ripgrep) and [fd](https://github.com/sharkdp/fd).
+
+### Languages
+
+[mise](https://mise.jdx.dev), [activated in your shell](https://mise.jdx.dev/getting-started.html), to install Go, Lua, Node.js and Python:
+
+```sh
+mise use --global go lua@5.4 node python
+```
+
+Lua is 5.4 because the debugger doesn't support 5.5 yet. Language servers, formatters, linters and debuggers then install by themselves.
 
 ## Install
 

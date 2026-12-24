@@ -9,12 +9,9 @@
 return {
   "nvim-lualine/lualine.nvim",
   dependencies = { "nvim-tree/nvim-web-devicons" },
-  -- Load after startup finishes: the statusline isn't needed to draw the
-  -- first screen, so startup stays fast.
   event = "VeryLazy",
   opts = {
     options = {
-      -- One statusline across the bottom instead of one per window.
       globalstatus = true,
       -- Flat look: no glyphs between sections or between items inside a
       -- section, just colored blocks.
@@ -22,7 +19,7 @@ return {
       component_separators = "",
     },
     sections = {
-      -- lualine's default lualine_x, with the attached LSP servers first:
+      -- lualine's default `lualine_x`, with the attached LSP servers first:
       -- a spinner while a server reports work (e.g. indexing), ✓ when done.
       lualine_x = { "lsp_status", "encoding", "fileformat", "filetype" },
     },

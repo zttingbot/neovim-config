@@ -1,4 +1,4 @@
----jsonls overrides, merged over nvim-lspconfig's lsp/jsonls.lua.
+---jsonls overrides, merged over nvim-lspconfig's `lsp/jsonls.lua`.
 ---
 ---jsonls has no schemas of its own: without them it only checks JSON syntax.
 ---This gives it SchemaStore's catalog (`lua/plugins/lsp/schemastore.lua`), so

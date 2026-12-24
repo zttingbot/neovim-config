@@ -1,7 +1,7 @@
----lua_ls overrides, merged over nvim-lspconfig's lsp/lua_ls.lua.
+---lua_ls overrides, merged over nvim-lspconfig's `lsp/lua_ls.lua`.
 ---
----How `after/lsp/` files merge over the defaults is in `docs/architecture.md`
----(LSP pipeline).
+---Files in `after/` come last on 'runtimepath', so the fields they set win and
+---the other defaults stay.
 ---
 ---This file holds lua_ls server settings only. Which libraries lua_ls knows
 ---about (the Neovim runtime, plugin types) is managed by lazydev, in

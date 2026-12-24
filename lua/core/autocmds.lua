@@ -5,7 +5,6 @@
 
 local group = vim.api.nvim_create_augroup("user_config", { clear = true })
 
----Briefly highlight the yanked region.
 vim.api.nvim_create_autocmd("TextYankPost", {
   group = group,
   desc = "Highlight on yank",

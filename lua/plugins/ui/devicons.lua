@@ -7,6 +7,5 @@
 ---@type LazySpec
 return {
   "nvim-tree/nvim-web-devicons",
-  -- Loaded only when another plugin requires it.
   lazy = true,
 }

@@ -1,6 +1,6 @@
 ---conform.nvim: run code formatters on the current buffer.
 ---
----Calls an external formatter (stylua, prettier, ...) for the buffer's
+---Calls an external formatter (StyLua, prettier, ...) for the buffer's
 ---filetype and applies the result as a minimal diff, so marks, folds and the
 ---cursor stay put. Filetypes without a formatter listed here fall back to
 ---their language server's formatting. Formatting is manual: nothing runs on
@@ -9,25 +9,24 @@
 ---@see https://github.com/stevearc/conform.nvim
 ---@see :help conform
 
+local function format()
+  require("conform").format({ async = true })
+end
+
+---@type LazyKeysSpec[]
+local KEYS = {
+  { "<leader>cf", format, mode = { "n", "x" }, desc = "Format buffer or selection" },
+}
+
 ---@type LazySpec
 return {
   "stevearc/conform.nvim",
   cmd = "ConformInfo",
-  keys = {
-    {
-      "<leader>cf",
-      function()
-        require("conform").format({ async = true })
-      end,
-      -- In visual mode only the selected lines are formatted.
-      mode = { "n", "x" },
-      desc = "Format buffer or selection",
-    },
-  },
+  keys = KEYS,
   opts = {
     -- Formatters are binaries conform runs, not plugins, so each one must be
     -- installed through mason: every formatter listed here must also be in
-    -- `lua/config/tools.lua`, under `formatters`, or under `servers` when the
+    -- `lua/core/tools.lua`, under `formatters`, or under `servers` when the
     -- tool also runs as a language server. gofmt is the exception: it comes
     -- with Go.
     formatters_by_ft = {
@@ -66,9 +65,6 @@ return {
       prettier = { require_cwd = true },
     },
     default_format_opts = {
-      -- When no formatter is listed for the filetype, ask the language server
-      -- instead. Not every server can format; `:ConformInfo` shows what applies
-      -- to the current buffer.
       lsp_format = "fallback",
     },
   },

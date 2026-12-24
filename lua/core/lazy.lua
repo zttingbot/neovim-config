@@ -6,7 +6,7 @@
 ---`:Lazy` opens the plugin manager window to install, update and check
 ---plugins.
 ---@see https://github.com/folke/lazy.nvim
----@see :help lazy.nvim-configuration
+---@see :help lazy.nvim.txt
 
 -- Clone lazy.nvim on first run, so a new machine needs only this config.
 local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
@@ -38,9 +38,6 @@ local opts = {
     { import = "plugins.lsp" },
     { import = "plugins.debug" },
   },
-  -- `version = false`: track each plugin's latest commit, not its release
-  -- tags.
-  defaults = { lazy = false, version = false },
   -- Colorscheme for the install window on first run. habamax ships with
   -- Neovim, so it works before catppuccin is installed.
   install = { colorscheme = { "catppuccin", "habamax" } },
@@ -51,7 +48,7 @@ local opts = {
   -- No plugin here needs luarocks. Turning it off also silences its
   -- `:checkhealth lazy` error.
   rocks = { enabled = false },
-  -- Same border as 'winborder' (set in `lua/config/options.lua`), which
+  -- Same border as 'winborder' (set in `lua/core/options.lua`), which
   -- lazy.nvim doesn't read.
   ui = { border = "single" },
   performance = {

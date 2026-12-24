@@ -1,10 +1,10 @@
----Indentation while typing and when reindenting with `=`.
+---Indenting Go while typing and when reindenting with `=`.
 
 local t = require("test.testutil")
 local n = require("test.functional.testnvim")()
 local config = require("test.helpers")
 
-t.describe("indent", function()
+t.describe("Go indent", function()
   t.before_each(config.start)
 
   t.it("keeps gofmt's layout when reindenting Go", function()
@@ -36,17 +36,5 @@ func main() {
 	}
 	z()
 }]])
-  end)
-
-  -- Lua has no treesitter indent rules, so it must keep Neovim's own indent.
-  t.it("indents typed Lua", function()
-    config.type("lua", "function f()<CR>if a then<CR>b()")
-    config.expect_buffer("function f()\n  if a then\n    b()")
-  end)
-
-  t.it("indents typed Python", function()
-    config.need_parsers("python")
-    config.type("python", "def f():<CR>if a:<CR>b()")
-    config.expect_buffer("def f():\n    if a:\n        b()")
   end)
 end)

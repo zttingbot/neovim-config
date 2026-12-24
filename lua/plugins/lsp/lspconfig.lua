@@ -1,9 +1,9 @@
----nvim-lspconfig: default server configs, enabled from the list in `lua/config/tools.lua`.
+---nvim-lspconfig: default server configs, enabled from the list in `lua/core/tools.lua`.
 ---
 ---Neovim 0.12 has a built-in LSP client (`vim.lsp.config`, `vim.lsp.enable`).
 ---nvim-lspconfig only ships default configs as `lsp/<server>.lua` (command,
 ---filetypes, root markers), so it needs no `setup()`. This spec enables the
----servers listed in `lua/config/tools.lua`; mason-tool-installer installs the
+---servers listed in `lua/core/tools.lua`; mason-tool-installer installs the
 ---same list.
 ---
 ---The servers are enabled here, not by mason-lspconfig's `automatic_enable`:
@@ -12,10 +12,13 @@
 ---that are both a formatter and a server (e.g. stylua) are never started as
 ---servers unless they are in the servers list.
 ---
----Keymaps are Neovim's defaults (`:help lsp-defaults`), listed in
----`docs/keymaps.md`. `:checkhealth vim.lsp` shows which servers are attached.
+---Keymaps are Neovim's defaults (`:help lsp-defaults`). `:checkhealth vim.lsp`
+---shows which servers are attached. A buffer opened before its server was
+---installed has none until `:e` reopens it.
 ---@see https://github.com/neovim/nvim-lspconfig
 ---@see :help lsp
+
+local tools = require("core.tools")
 
 ---@type LazySpec
 return {
@@ -26,6 +29,6 @@ return {
   ---Enable every listed server. A server starts when a buffer of one of its
   ---filetypes opens.
   config = function()
-    vim.lsp.enable(require("config.tools").servers)
+    vim.lsp.enable(tools.servers)
   end,
 }

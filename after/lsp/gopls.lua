@@ -1,4 +1,4 @@
----gopls overrides, merged over nvim-lspconfig's lsp/gopls.lua.
+---gopls overrides, merged over nvim-lspconfig's `lsp/gopls.lua`.
 ---
 ---Completion, static analysis and module discovery work with gopls's defaults:
 ---it finds the module or `go.work` workspace of each open file by itself.

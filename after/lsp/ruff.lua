@@ -1,4 +1,4 @@
----ruff overrides, merged over nvim-lspconfig's lsp/ruff.lua.
+---ruff overrides, merged over nvim-lspconfig's `lsp/ruff.lua`.
 ---
 ---The ruff server runs alongside the buffer's main Python server for its
 ---lint diagnostics and quick fixes only. Formatting stays with conform

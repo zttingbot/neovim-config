@@ -1,4 +1,4 @@
----lua_ls overrides, merged over nvim-lspconfig's lsp/lua_ls.lua.
+---lua_ls overrides, merged over nvim-lspconfig's `lsp/lua_ls.lua`.
 ---
 ---How `after/lsp/` files merge over the defaults is in `docs/architecture.md`
 ---(LSP pipeline).

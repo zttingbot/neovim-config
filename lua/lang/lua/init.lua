@@ -1,7 +1,8 @@
----Lua: what to run and test.
+---Lua: what to run, test and debug. Only debugging needs a plugin.
 ---
 ---`lua/lang/init.lua` explains the fields and maps the keys. Each other file in
----this folder does one part of the work.
+---this folder does one part of the work. Those in `scripts/` aren't modules to
+---load: the Lua that runs the project's code reads them, not this Neovim.
 ---
 ---Commands run from the project's folder, whatever Neovim's current directory
 ---is. `lua/lang/lua/interpreter.lua` finds what runs them, and explains which
@@ -20,29 +21,17 @@ return {
   parse_line = errors.parse_line,
   explain = errors.explain,
   coverage = require("lang.lua.coverage"),
+  debug = require("lang.lua.debug").test,
 
   ---@param file user.lua.File
   run = function(file)
-    local args = vim.list_slice(file.interpreter)
-    table.insert(args, file.arg)
+    local args = target.run_command(file)
     return args, vim.fs.basename(args[1]) .. " " .. file.arg
   end,
 
   ---@param file user.lua.File
   ---@param extra string[]
   test = function(file, extra)
-    local script = vim.api.nvim_get_runtime_file("lua/lang/lua/run_busted.lua", false)[1]
-    local args = vim.list_slice(file.interpreter)
-    -- `--ignore-lua`, because the project's `.busted` may switch to another
-    -- interpreter. `--verbose` adds tracebacks, which name the line of the test
-    -- when the error is in the code it calls.
-    vim.list_extend(args, { script, "--ignore-lua", "--verbose" })
-    vim.list_extend(args, extra)
-    if file.filter then
-      table.insert(args, "--filter=" .. file.filter)
-    end
-    -- Without a file, busted runs what `.busted` says, or else `spec/`.
-    table.insert(args, file.test)
-    return args, "busted" .. (file.test and " " .. file.test or "")
+    return target.test_command(file, extra), "busted" .. (file.test and " " .. file.test or "")
   end,
 }

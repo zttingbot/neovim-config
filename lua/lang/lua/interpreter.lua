@@ -1,9 +1,9 @@
 ---Finds the interpreter that runs a project's Lua code.
 ---
----Running, testing and debugging should all use it, so they see the same
----packages. It is the project's own `./lua`, which `luarocks init` creates, or
----else the one on `$PATH`. Code that uses `vim`, such as a plugin, runs in
----Neovim instead, without this config.
+---Running, testing and debugging all use it, so they see the same packages. It
+---is the project's own `./lua`, which `luarocks init` creates, or else the one
+---on `$PATH`. Code that uses `vim`, such as a plugin, runs in Neovim instead,
+---without this config.
 ---
 ---Tests need busted in the project, and coverage needs LuaCov too. Install them
 ---with `./luarocks install`, and `./lua` finds them. Neovim needs their Lua 5.1

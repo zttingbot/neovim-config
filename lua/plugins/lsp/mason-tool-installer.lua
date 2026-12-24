@@ -3,7 +3,7 @@
 ---mason.nvim has no list of packages to install, and mason-lspconfig's
 ---`ensure_installed` only accepts language servers. This plugin takes one
 ---list for everything: the servers, formatters, linters and debuggers in
----`lua/config/tools.lua`.
+---`lua/core/tools.lua`.
 ---It only installs; `lua/plugins/lsp/lspconfig.lua` enables the servers.
 ---Missing packages install in the background.
 ---
@@ -11,14 +11,14 @@
 ---`:MasonToolsUpdate` updates them.
 ---@see https://github.com/WhoIsSethDaniel/mason-tool-installer.nvim
 
-local tools = require("config.tools")
+local tools = require("core.tools")
 
 ---@type LazySpec
 return {
   "WhoIsSethDaniel/mason-tool-installer.nvim",
   dependencies = {
     "mason-org/mason.nvim",
-    -- Only translates the lspconfig names in `lua/config/tools.lua` to mason
+    -- Only translates the lspconfig names in `lua/core/tools.lua` to mason
     -- packages. `lua/plugins/lsp/lspconfig.lua` enables the servers instead.
     { "mason-org/mason-lspconfig.nvim", opts = { automatic_enable = false } },
   },

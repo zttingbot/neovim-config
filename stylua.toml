@@ -5,7 +5,7 @@
 # assigns every key below a table header to that table.
 # Full reference: https://github.com/JohnnyMorganz/StyLua#options
 #
-# Kept in sync with lua/config/options.lua
+# Kept in sync with lua/core/options.lua
 #   - indent_width = 2 matches shiftwidth = 2, so code typed in Neovim is
 #     already indented the way stylua writes it.
 

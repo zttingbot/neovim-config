@@ -1,10 +1,10 @@
----Filetype settings this config adds or could break.
+---Settings of `go.mod` and `go.work` files.
 
 local t = require("test.testutil")
 local n = require("test.functional.testnvim")()
 local config = require("test.helpers")
 
-t.describe("filetype", function()
+t.describe("Go filetype", function()
   t.before_each(config.start)
 
   t.it("uses tabs and // comments in go.work", function()

@@ -56,6 +56,27 @@ function M.marked_lines(covered)
   end, covered and "DiagnosticSignOk" or "DiagnosticSignWarn")
 end
 
+---Text of the debug console, or nothing when it is hidden.
+---@return string?
+function M.console()
+  return n.exec_lua(function()
+    for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+      local buf = vim.api.nvim_win_get_buf(win)
+      if vim.bo[buf].filetype == "dap-repl" then
+        return table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
+      end
+    end
+  end)
+end
+
+---@param text string
+function M.expect_console(text)
+  t.retry(nil, 40000, function()
+    local got = M.console() or "(hidden)"
+    assert(got:find(text, 1, true), ("no %q in: %s"):format(text, got))
+  end)
+end
+
 ---Wait until the program is paused at this place.
 ---@param want string as `<file name>:<line>`
 function M.expect_stopped(want)

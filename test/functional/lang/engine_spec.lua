@@ -21,11 +21,13 @@ end
 t.describe("language engine", function()
   t.before_each(config.start)
 
-  t.it("maps the same keys in Go and Python, except to build and their own", function()
+  t.it("maps the same keys in Go, Lua and Python, except to build and their own", function()
     n.command("enew | setfiletype go")
     local go = language_keys()
     t.eq("Build Go package", go.b)
     t.eq("Test Go function under cursor", go.t)
+    n.command("enew | setfiletype lua")
+    local lua = language_keys()
     n.command("enew | setfiletype python")
     local python = language_keys()
     t.eq("Test Python function or class under cursor", python.t)
@@ -42,6 +44,7 @@ t.describe("language engine", function()
       return list
     end
     t.eq(letters(go), letters(python))
+    t.eq(letters(go), letters(lua))
   end)
 
   t.it("maps only what a language can do, and runs it", function()

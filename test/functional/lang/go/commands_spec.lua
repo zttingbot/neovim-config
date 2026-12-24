@@ -6,59 +6,14 @@
 local t = require("test.testutil")
 local n = require("test.functional.testnvim")()
 local config = require("test.helpers")
+local lang = require("test.helpers.lang")
 
 local GO_MOD = { "go.mod", "module example.com/app\n\ngo 1.21" }
 
----Text of the terminal split, or nothing when it is hidden. Joined into one
----line, because the terminal breaks long ones.
----@return string?
-local function output()
-  return n.exec_lua(function()
-    for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
-      local buf = vim.api.nvim_win_get_buf(win)
-      if vim.bo[buf].buftype == "terminal" then
-        return table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false))
-      end
-    end
-  end)
-end
-
----@param text string
-local function expect_output(text)
-  t.retry(nil, 30000, function()
-    local got = output() or "(hidden)"
-    assert(got:find(text, 1, true), ("no %q in: %s"):format(text, got))
-  end)
-end
-
----Wait for the quickfix list to hold these places.
----@param dir string the project
----@param want string[] as `<path in the project>:<line>`
-local function expect_quickfix(dir, want)
-  t.retry(nil, 30000, function()
-    local got = n.exec_lua(function(root)
-      return vim.tbl_map(function(item)
-        return ("%s:%d"):format(vim.fs.relpath(root, vim.api.nvim_buf_get_name(item.bufnr)), item.lnum)
-      end, vim.fn.getqflist())
-    end, dir)
-    t.eq(want, got)
-  end)
-end
-
----@param covered boolean
----@return integer[] lines marked as covered or uncovered in the current buffer
-local function marked_lines(covered)
-  return n.exec_lua(function(group)
-    local ns = vim.api.nvim_create_namespace("user_go_coverage")
-    local lines = {}
-    for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(0, ns, 0, -1, { details = true })) do
-      if mark[4].sign_hl_group == group then
-        table.insert(lines, mark[2] + 1)
-      end
-    end
-    return lines
-  end, covered and "DiagnosticSignOk" or "DiagnosticSignWarn")
-end
+local expect_output = lang.expect_output
+local expect_quickfix = lang.expect_quickfix
+local marked_lines = lang.marked_lines
+local output = lang.output
 
 ---@return integer[]
 local function uncovered_lines()
@@ -166,9 +121,10 @@ func main() {
   t.it("stay responsive while a program that ignores signals stops", function()
     config.open_project({ { "main.go", "package main" }, GO_MOD })
     local elapsed = n.exec_lua(function()
-      local run = require("lang.go.output").run
+      local run = require("lang.runner.output").run
+      local language = { name = "Go" }
       local ignore = "trap '' HUP TERM; echo ready; while :; do sleep 0.1; done"
-      run({ "sh", "-c", ignore }, "/", function()
+      run(language, { "sh", "-c", ignore }, { cwd = "/" }, function()
         _G.replaced_exited = true
       end)
       vim.wait(5000, function()
@@ -177,10 +133,10 @@ func main() {
         end)
       end)
       local before = vim.uv.hrtime()
-      run({ "echo", "skipped" }, "/", function()
+      run(language, { "echo", "skipped" }, { cwd = "/" }, function()
         _G.replaced_exited = true
       end)
-      run({ "echo", "replacement" }, "/", function() end)
+      run(language, { "echo", "replacement" }, { cwd = "/" }, function() end)
       return (vim.uv.hrtime() - before) / 1e6
     end)
     assert(elapsed < 500, ("blocked for %d ms"):format(elapsed))
@@ -228,6 +184,44 @@ func main() {
     expect_quickfix(dir, { "a/a_test.go:6" })
     n.feed([[\m]])
     expect_quickfix(dir, { "a/a_test.go:6", "b/b_test.go:6" })
+  end)
+
+  t.it("test a package for data races", function()
+    config.need_command("cc", "--version")
+    local dir = config.open_project({
+      {
+        "a/a_test.go",
+        [[
+package a
+
+import "testing"
+
+func TestRace(t *testing.T) {
+	x, done := 0, make(chan bool)
+	go func() {
+		x++
+		done <- true
+	}()
+	x++
+	<-done
+}]],
+      },
+      { "b/b_test.go", 'package b\n\nimport "testing"\n\nfunc TestB(t *testing.T) {\n\tt.Error("broken")\n}' },
+      GO_MOD,
+    })
+    n.feed([[\m]])
+    expect_quickfix(dir, { "b/b_test.go:6" })
+    n.feed([[\P]])
+    -- Both accesses, then where the goroutine started.
+    t.retry(nil, 30000, function()
+      local lines = n.exec_lua(function()
+        return vim.tbl_map(function(item)
+          return ("%s:%d"):format(vim.fs.basename(vim.api.nvim_buf_get_name(item.bufnr)), item.lnum)
+        end, vim.fn.getqflist())
+      end)
+      table.sort(lines)
+      t.eq({ "a_test.go:11", "a_test.go:7", "a_test.go:8" }, lines)
+    end)
   end)
 
   t.it("test only the function under the cursor", function()
@@ -484,7 +478,7 @@ func Sign(x int) int {
       end)
     end
     assert(#go_keys() > 0, "no keys")
-    n.command("set filetype=python")
+    n.command("set filetype=text")
     t.eq({}, go_keys())
     config.expect_no_errors()
     n.command("set filetype=go")

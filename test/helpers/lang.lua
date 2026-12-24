@@ -41,6 +41,21 @@ function M.expect_quickfix(dir, want)
   end)
 end
 
+---@param covered boolean
+---@return integer[] lines marked as covered or uncovered in the current buffer
+function M.marked_lines(covered)
+  return n.exec_lua(function(group)
+    local ns = vim.api.nvim_create_namespace("user_coverage")
+    local lines = {}
+    for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(0, ns, 0, -1, { details = true })) do
+      if mark[4].sign_hl_group == group then
+        table.insert(lines, mark[2] + 1)
+      end
+    end
+    return lines
+  end, covered and "DiagnosticSignOk" or "DiagnosticSignWarn")
+end
+
 ---Wait until the program is paused at this place.
 ---@param want string as `<file name>:<line>`
 function M.expect_stopped(want)

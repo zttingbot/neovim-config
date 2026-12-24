@@ -1,5 +1,6 @@
----No two plugins, nor `lua/keymaps/`, claim the same key: the last one would win
----without a warning.
+---Keys that two plugins, or a plugin and `lua/keymaps/`, both claim.
+---
+---Neovim gives no warning: the last one to map the key wins.
 
 local t = require("test.testutil")
 local n = require("test.functional.testnvim")()
@@ -27,6 +28,7 @@ t.describe("keymaps", function()
       end
 
       claim(dofile(config_dir .. "/lua/keymaps/core.lua"))
+      claim(dofile(config_dir .. "/lua/keymaps/lang.lua"))
       -- Specs that map their keys in `on_attach` pass them here instead.
       require("keymaps").map = claim
       -- Keys in a plugin's own option are left out: they are tables indexed by
@@ -37,6 +39,12 @@ t.describe("keymaps", function()
         if type(spec.opts) == "table" and spec.opts.on_attach then
           spec.opts.on_attach(0)
         end
+      end
+      -- Two languages may use the same key, because no buffer has both.
+      local shared = seen
+      for _, path in ipairs(vim.fn.glob(config_dir .. "/lua/lang/*/init.lua", true, true)) do
+        seen = vim.deepcopy(shared)
+        claim(dofile(path).keys or {})
       end
       return { duplicates = duplicates, found = next(seen) ~= nil }
     end, vim.fn.getcwd())

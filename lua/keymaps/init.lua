@@ -1,8 +1,9 @@
----Maps the keys that neither lazy.nvim nor a plugin's own option maps.
+---Maps lists of keys that neither lazy.nvim nor a plugin's own option maps.
 ---
 ---A plugin's keys are in its spec. The other files in this folder only list
----the keys that belong to no plugin. Specs require this module, so it must
----never require them.
+---the keys that belong to no plugin; `lua/lang/init.lua` maps those in
+---`lua/keymaps/lang.lua`. Specs require this module, so it must never require
+---them.
 ---@see :help lazy.nvim.txt
 
 local M = {}

@@ -1,9 +1,9 @@
 ---nvim-dap: run a program step by step, with breakpoints and variables.
 ---
 ---Talks to a separate debugger program and knows no language by itself: each
----language has its own spec in this folder. `:nmap <leader>d` lists its keys,
----`:DapShowLog` shows why a session failed to start, and `:checkhealth dap`
----checks the setup.
+---language has its own spec in this folder, and `lua/lang/<language>/debug.lua`
+---decides what to debug. `:nmap <leader>d` lists its keys, `:DapShowLog` shows
+---why a session failed to start, and `:checkhealth dap` checks the setup.
 ---@see https://github.com/mfussenegger/nvim-dap
 ---@see :help dap.txt
 

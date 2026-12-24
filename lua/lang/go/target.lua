@@ -2,15 +2,22 @@
 
 local M = {}
 
----@class user.go.Package
+---Filetypes to save before Go or Delve reads them from disk.
+M.filetypes = { "go", "gomod", "gowork" }
+
+---Every package in the module, as an argument to Go.
+M.ALL_PACKAGES = "./..."
+
+---@class user.go.Package: user.lang.Target
 ---@field dir string
 ---@field arg string the package as an argument to Go
 ---@field cwd string where to run Go: the module's folder, if there is one
 ---@field in_module boolean
+---@field test? string[] name of the only test to run, then of the subtests in it
 
 ---Package of the current file. Warns when there is none.
 ---@return user.go.Package?
-function M.current_package()
+local function current_package()
   local path = vim.api.nvim_buf_get_name(0)
   if path == "" or vim.bo.buftype ~= "" then
     vim.notify("This buffer isn't a file on disk", vim.log.levels.WARN)
@@ -137,19 +144,38 @@ local function test_pattern(names)
   )
 end
 
----Flags that select only the test at the cursor. Warns when there is none.
+---Flags that select only this test.
+---@param names string[] the test and the subtests in it
 ---@param prefix "-"|"-test." for `go test`, or for the test binary it builds
----@return string[]?
-function M.current_test_args(prefix)
-  local names = current_test()
-  if not names then
-    return
-  end
+---@return string[]
+function M.test_flags(names, prefix)
   if vim.startswith(names[1], "Benchmark") then
     -- `-bench` alone would run the package's tests too.
     return { prefix .. "run=^$", prefix .. "bench=" .. test_pattern(names) }
   end
   return { prefix .. "run=" .. test_pattern(names) }
+end
+
+---Find what a command acts on. Warns when there is nothing.
+---@param scope user.lang.Scope
+---@return user.go.Package?
+function M.find(scope)
+  local test = scope == "cursor" and current_test() or nil
+  if scope == "cursor" and not test then
+    return
+  end
+  local pkg = current_package()
+  if pkg and scope == "project" then
+    if not pkg.in_module then
+      vim.notify("No `go.mod` in this folder or above it", vim.log.levels.WARN)
+      return
+    end
+    pkg.arg = M.ALL_PACKAGES
+  end
+  if pkg then
+    pkg.test = test
+  end
+  return pkg
 end
 
 return M

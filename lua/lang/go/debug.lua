@@ -31,7 +31,7 @@ end
 ---@type dap.Configuration
 local current_package = setmetatable({ type = "go", request = "launch", name = "Current package" }, {
   __call = function(self)
-    local pkg = target.current_package()
+    local pkg = target.find("unit")
     if not pkg then
       return { type = self.type, request = self.request, name = self.name, program = require("dap").ABORT }
     end
@@ -44,14 +44,12 @@ local current_package = setmetatable({ type = "go", request = "launch", name = "
 ---@type dap.Configuration[]
 M.configurations = { current_package }
 
----Debug only the test, benchmark, fuzz test or example at the cursor.
-function M.test_at_cursor()
-  local args = target.current_test_args("-test.")
-  local pkg = args and target.current_package()
-  if pkg then
-    table.insert(args, "-test.v")
-    require("dap").run(configuration(pkg, "test", "Test at cursor", args))
-  end
+---Debug only one test, benchmark, fuzz test or example.
+---@param pkg user.go.Package
+function M.test(pkg)
+  local args = target.test_flags(pkg.test, "-test.")
+  table.insert(args, "-test.v")
+  require("dap").run(configuration(pkg, "test", "Test at cursor", args))
 end
 
 return M

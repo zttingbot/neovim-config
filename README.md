@@ -50,4 +50,4 @@ A personal Neovim configuration built on [lazy.nvim](https://github.com/folke/la
 
 ## Test
 
-`make test` runs every test, and `make test TEST_FILE=test/functional/lang/go` only those in a folder. The first run downloads Neovim's test framework. Tests whose tools aren't installed are skipped.
+`make test` runs every test, and `make test TEST_FILE=test/functional/lang/<language>` only those for one language. The first run downloads Neovim's test framework and any packages the language tests need. Tests whose tools aren't installed are skipped.

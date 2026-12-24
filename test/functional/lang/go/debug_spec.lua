@@ -6,27 +6,12 @@
 local t = require("test.testutil")
 local n = require("test.functional.testnvim")()
 local config = require("test.helpers")
+local lang = require("test.helpers.lang")
 
 local GO_MOD = { "go.mod", "module example.com/app\n\ngo 1.21" }
 
----Wait until the program is paused at this place.
----@param want string as `<file name>:<line>`
-local function expect_stopped(want)
-  t.retry(nil, 40000, function()
-    local got = n.exec_lua(function()
-      local session = require("dap").session()
-      local frame = session and session.stopped_thread_id and session.current_frame
-      return frame and ("%s:%d"):format(vim.fs.basename(frame.source.path), frame.line) or "(not stopped)"
-    end)
-    t.eq(want, got)
-  end)
-end
-
-local function expect_ended()
-  t.retry(nil, 40000, function()
-    t.eq(true, n.exec_lua("return require('dap').session() == nil"))
-  end)
-end
+local expect_ended = lang.expect_ended
+local expect_stopped = lang.expect_stopped
 
 ---Text of the debug console, or nothing when it is hidden.
 ---@return string?
@@ -64,11 +49,11 @@ t.describe("Go debugging", function()
     })
     n.command("edit " .. dir .. "/cmd/hello/greet.go")
     n.command("%s/old/new/")
-    n.feed("4G db dc")
+    n.feed("4G<Space>db<Space>dc")
     expect_stopped("greet.go:4")
     t.eq({ "cmd", "go.mod" }, n.fn.readdir(dir))
 
-    n.feed(" dc")
+    n.feed("<Space>dc")
     expect_console("new")
     expect_ended()
     t.eq({ "cmd", "go.mod" }, n.fn.readdir(dir))
@@ -96,14 +81,14 @@ func TestA(t *testing.T) {
       },
       GO_MOD,
     })
-    n.feed(" dc")
+    n.feed("<Space>dc")
     expect_console("found")
     expect_ended()
   end)
 
   t.it("shows build errors in the console", function()
     config.open_project({ { "main.go", "package main\n\nfunc main() {\n\tnope()\n}" }, GO_MOD })
-    n.feed(" dc")
+    n.feed("<Space>dc")
     expect_console("undefined: nope")
   end)
 
@@ -133,17 +118,17 @@ func BenchmarkLoop(b *testing.B) {
       { "b/b.go", "package b" },
       GO_MOD,
     })
-    n.feed([[7G db10G db15G db]])
+    n.feed([[7G<Space>db10G<Space>db15G<Space>db]])
     n.feed([[10G\d]])
     expect_stopped("a_test.go:10")
-    n.feed(" dc")
+    n.feed("<Space>dc")
     expect_console("--- PASS: TestParent/two_(a)")
     expect_ended()
 
     n.command("edit " .. dir .. "/b/b.go")
-    n.feed(" dl")
+    n.feed("<Space>dl")
     expect_stopped("a_test.go:10")
-    n.feed(" dt")
+    n.feed("<Space>dt")
     expect_ended()
 
     n.command("edit " .. dir .. "/a_test.go")
@@ -158,14 +143,14 @@ func BenchmarkLoop(b *testing.B) {
       { "b/b_test.go", 'package b\n\nimport "testing"\n\nfunc TestB(t *testing.T) {\n\tt.Log("old")\n}' },
       GO_MOD,
     })
-    n.feed([[6G db\d]])
+    n.feed([[6G<Space>db\d]])
     expect_stopped("a_test.go:6")
 
     n.command("edit " .. dir .. "/b/b_test.go")
     n.command("%s/old/new/")
-    n.feed([[6G db\d]])
+    n.feed([[6G<Space>db\d]])
     expect_stopped("b_test.go:6")
-    n.feed(" dc")
+    n.feed("<Space>dc")
     expect_console("new")
     expect_ended()
   end)

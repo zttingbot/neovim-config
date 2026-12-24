@@ -5,6 +5,10 @@
 ---other Go commands use too. `<localleader>d` debugs the test at the cursor.
 ---@see https://github.com/go-delve/delve/tree/master/Documentation/api/dap
 
+local files = require("lang.runner.files")
+local go_debug = require("lang.go.debug")
+local target = require("lang.go.target")
+
 ---@param config dap.Configuration
 ---@param on_config fun(config: dap.Configuration)
 local function add_output(config, on_config)
@@ -20,7 +24,7 @@ end
 ---Start Delve, after saving, because it builds from disk.
 ---@param callback fun(adapter: dap.Adapter)
 local function start_delve(callback)
-  if not require("lang.go.files").save() then
+  if not files.save(target.filetypes) then
     return
   end
   local dap = require("dap")
@@ -45,10 +49,8 @@ end
 return {
   -- lazy.nvim merges this with the spec in `lua/plugins/debug/nvim-dap.lua`.
   "mfussenegger/nvim-dap",
-  opts = function()
-    return {
-      adapters = { go = start_delve },
-      configurations = { go = require("lang.go.debug").configurations },
-    }
-  end,
+  opts = {
+    adapters = { go = start_delve },
+    configurations = { go = go_debug.configurations },
+  },
 }

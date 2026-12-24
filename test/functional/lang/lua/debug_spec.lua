@@ -1,4 +1,4 @@
----Debugging Lua: files, single tests and reruns.
+---Debugging Lua: files, single tests, reruns and what is missing.
 ---
 ---Neovim's current directory is never in the project, so these also check that
 ---the debugger gets the project and interpreter of the current file.
@@ -17,6 +17,21 @@ local expect_stopped = lang.expect_stopped
 local function need_lua()
   config.need_command("lua", "-e", "assert(_VERSION < 'Lua 5.5')")
 end
+
+t.describe("Lua debugging without the debugger", function()
+  t.before_each(config.start)
+
+  t.it("explains how to install it", function()
+    config.open_project({ { "main.lua", 'print("ran")' } })
+    -- Hides the installed debugger.
+    n.command("Lazy load nvim-dap | let $MASON = tempname()")
+    n.feed("<Space>dc")
+    t.retry(nil, 5000, function()
+      assert(n.exec_capture("messages"):find("`:MasonToolsInstall` installs it", 1, true))
+    end)
+    expect_ended()
+  end)
+end)
 
 t.describe("Lua debugging", function()
   t.before_each(config.start)
@@ -112,6 +127,14 @@ print(missing.field)]],
     config.open_project({ { "main.lua", "x = 1\ny = = 2" } })
     n.feed("<Space>dc")
     expect_console("main.lua:2: unexpected symbol")
+    expect_ended()
+  end)
+
+  t.it("explains that the debugger doesn't load in Lua 5.5", function()
+    config.need_command("lua", "-e", "assert(_VERSION == 'Lua 5.5')")
+    config.open_project({ { "main.lua", 'print("ran")' } })
+    n.feed("<Space>dc")
+    expect_console("The debugger doesn't load in Lua 5.5")
     expect_ended()
   end)
 

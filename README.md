@@ -62,4 +62,4 @@ Lua is 5.4 because the debugger doesn't support 5.5 yet. Language servers, forma
 
 ## Test
 
-`make test` runs every test, and `make test TEST_FILE=test/functional/lang/<language>` only those for one language. The first run downloads Neovim's test framework and any packages the language tests need. Tests whose tools aren't installed are skipped.
+`make test` runs every test, and `make test TEST_FILE=test/functional/lang/<language>` only those for one language. The first run downloads Neovim's test framework and any packages the language tests need. Tests whose tools aren't installed are skipped. The Lua tests also need [LuaRocks](https://luarocks.org), which mise installs with Lua.

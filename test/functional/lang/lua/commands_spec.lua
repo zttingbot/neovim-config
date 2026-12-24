@@ -67,6 +67,33 @@ t.describe("Lua commands", function()
     expect_output("newer")
   end)
 
+  t.it("run in the folder of the best project marker, even if another is nearer", function()
+    config.need_command("lua", "-v")
+    local files = {
+      { "a/b/c/main.lua", 'print("ran in " .. io.open("name.txt"):read())' },
+      { "name.txt", "top" },
+      { "a/name.txt", "a" },
+      { "a/b/name.txt", "b" },
+      { "a/b/c/name.txt", "c" },
+    }
+    -- Each case leaves out the best marker of the one before.
+    local markers = { { ".busted", "return {}" }, { "a/app-1.rockspec", "" }, { "a/b/spec/a_spec.lua", "" } }
+    for i, want in ipairs({ "top", "a", "b", "c" }) do
+      config.open_project(vim.list_extend(vim.list_slice(files), markers, i))
+      n.feed([[\r]])
+      expect_output("ran in " .. want)
+    end
+  end)
+
+  t.it("explain that a buffer without a file can't run", function()
+    n.command("enew | setfiletype lua")
+    n.feed([[\r]])
+    t.retry(nil, 5000, function()
+      assert(n.exec_capture("messages"):find("This buffer isn't a file on disk", 1, true))
+    end)
+    t.eq(nil, lang.output())
+  end)
+
   t.it("run a file that uses `vim` in Neovim", function()
     config.open_project({ { "main.lua", 'print("in " .. vim.fs.basename("/a/neovim"))' } })
     n.feed([[\r]])
@@ -105,6 +132,19 @@ t.describe("Lua commands", function()
   t.it("list a syntax error", function()
     config.need_command("lua", "-v")
     local dir = config.open_project({ { "main.lua", "x = 1\ny = = 2" } })
+    n.feed([[\r]])
+    expect_quickfix(dir, { "main.lua:2" })
+  end)
+
+  t.it("list where an error came from, without installed packages", function()
+    config.need_command("lua", "-v")
+    local dir = config.open_project({
+      {
+        "main.lua",
+        'package.path = "./lua_modules/share/lua/5.4/?.lua;" .. package.path\nrequire("library").fail()\nprint("done")',
+      },
+      { "lua_modules/share/lua/5.4/library.lua", "return {\n  fail = function()\n    error('no')\n  end,\n}" },
+    })
     n.feed([[\r]])
     expect_quickfix(dir, { "main.lua:2" })
   end)
@@ -229,6 +269,25 @@ end)]],
     end)
   end)
 
+  t.it("read a `.luacov` that sets globals, and show the error of a broken one", function()
+    local dir = open_project({
+      { "spec/a_spec.lua", 'it("a", function()\n  require("a")()\nend)' },
+      { "src/a.lua", "return function()\n  return 1\nend" },
+      { ".luacov", 'exclude = { "_spec$" }' },
+    })
+    n.feed([[\cp]])
+    n.command("edit " .. dir .. "/src/a.lua")
+    t.retry(nil, 30000, function()
+      assert(vim.list_contains(marked_lines(true), 2))
+    end)
+    n.command("edit " .. dir .. "/spec/a_spec.lua")
+    t.eq({}, marked_lines(true))
+
+    vim.fn.writefile({ "exclude = {" }, dir .. "/.luacov")
+    n.feed([[\cp]])
+    expect_output(".luacov: ")
+  end)
+
   t.it("test a file or the project", function()
     open_project({
       { "spec/a_spec.lua", 'it("a", function() assert.is_true(require("app")) end)' },
@@ -241,6 +300,35 @@ end)]],
     expect_output("1 success")
     n.feed([[\m]])
     expect_output("2 successes")
+  end)
+
+  t.it("test what busted's other names for tests and groups define", function()
+    for _, group in ipairs({ "context", "insulate", "expose" }) do
+      for _, test in ipairs({ "spec", "test" }) do
+        local name = group .. " " .. test
+        open_project({
+          {
+            "spec/a_spec.lua",
+            ([[
+%s("group", function()
+  %s("one", function()
+    print("ran %s")
+  end)
+
+  it("two", function() end)
+end)
+
+it("three", function() end)]]):format(group, test, name),
+          },
+        })
+        n.feed([[3G\t]])
+        expect_output("ran " .. name)
+        expect_output("1 success")
+        -- In the group, outside its tests.
+        n.feed([[5G\t]])
+        expect_output("2 successes")
+      end
+    end
   end)
 
   t.it("test only the test or group under the cursor", function()

@@ -44,6 +44,21 @@ t.describe("Lua interpreter", function()
     t.eq({ dir .. "/lua" }, find(dir .. "/src/main.lua"))
   end)
 
+  t.it("is the nearest `lua` that can run", function()
+    local dir = config.open_project({
+      { "a/b/main.lua", 'print("hi")' },
+      { "lua", "#!/bin/sh" },
+      { "a/lua", "#!/bin/sh" },
+      { "a/b/lua", "Not a program." },
+    })
+    local file = dir .. "/a/b/main.lua"
+    t.eq({ "lua" }, find(file))
+    t.eq(1, n.fn.setfperm(dir .. "/lua", "rwxr-xr-x"))
+    t.eq({ dir .. "/lua" }, find(file))
+    t.eq(1, n.fn.setfperm(dir .. "/a/lua", "rwxr-xr-x"))
+    t.eq({ dir .. "/a/lua" }, find(file))
+  end)
+
   t.it("is Neovim for a file that uses `vim`", function()
     for _, code in ipairs({
       "print(vim.version())",

@@ -9,16 +9,18 @@
 ---@see https://github.com/tpope/vim-fugitive
 ---@see :help fugitive
 
+---@type LazyKeysSpec[]
+local KEYS = {
+  -- On the right, so opening a file from it puts the file beside it.
+  { "<leader>gs", "<cmd>botright vertical Git<CR>", desc = "Git status" },
+}
+
 ---@type LazySpec
 return {
   "tpope/vim-fugitive",
-  -- Load at startup. The plugin keeps its code in autoload/ until a command
-  -- runs, so this costs almost nothing, and a restored session can reopen the
-  -- status window or a `fugitive://` diff buffer.
+  -- Load at startup. The plugin keeps its code in `autoload/` until a
+  -- command runs, so this costs almost nothing, and a restored session can
+  -- reopen the status window or a `fugitive://` diff buffer.
   lazy = false,
-  keys = {
-    -- Open the status window on the right, like `git status`, so `<CR>` opens
-    -- files beside it. `gq` closes it.
-    { "<leader>gs", "<cmd>botright vertical Git<CR>", desc = "Git status" },
-  },
+  keys = KEYS,
 }

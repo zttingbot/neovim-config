@@ -9,6 +9,5 @@
 ---@type LazySpec
 return {
   "b0o/SchemaStore.nvim",
-  -- Loaded the first time a server that uses it starts and `require()`s it.
   lazy = true,
 }

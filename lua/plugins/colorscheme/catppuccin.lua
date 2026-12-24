@@ -19,13 +19,11 @@ return {
   lazy = false,
   priority = 1000,
   opts = {
-    -- "latte" (light), "frappe", "macchiato" or "mocha" (darkest).
     flavour = "mocha",
-    -- Leaves the editor and statusline background unpainted, so the
-    -- terminal's translucent, blurred background shows through. Floating
-    -- windows (pickers, hover docs) keep a solid fill, since
-    -- `float.transparent` stays off, so they stay readable over the code
-    -- beneath them.
+    -- The editor and statusline background stay unpainted, so the terminal's
+    -- translucent, blurred background shows through. Floating windows (pickers,
+    -- hover docs) keep a solid fill, since `float.transparent` stays off, so
+    -- they stay readable over the code beneath them.
     transparent_background = true,
     -- Off: detecting the installed plugins at every startup calls
     -- `vim.pack.get()`, which creates an empty `site/pack/core/opt` that

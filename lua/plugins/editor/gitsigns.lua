@@ -2,113 +2,84 @@
 ---
 ---Marks added, changed and deleted lines against the index, and lets you jump
 ---between hunks, stage or reset them, preview the diff and blame a line
----without leaving the buffer.
+---without leaving the buffer. In a file inside a git repository,
+---`:nmap <leader>h` lists most of its keys.
 ---@see https://github.com/lewis6991/gitsigns.nvim
 ---@see :help gitsigns
+
+local map = require("keymaps").map
+
+---@param name string function of gitsigns.nvim
+---@param ... any its arguments
+---@return function
+local function gitsigns(name, ...)
+  local args = { ... }
+  return function()
+    require("gitsigns")[name](unpack(args))
+  end
+end
+
+---@param name string function of gitsigns.nvim that takes a range of lines
+---@return function
+local function on_selection(name)
+  return function()
+    require("gitsigns")[name]({ vim.fn.line("."), vim.fn.line("v") })
+  end
+end
+
+---@param key string
+---@param direction "next"|"prev"
+---@return function
+local function go_to_hunk(key, direction)
+  return function()
+    -- In a diff window, such as the ones `<leader>hd` opens, the key keeps
+    -- Vim's own meaning.
+    if vim.wo.diff then
+      vim.cmd.normal({ key, bang = true })
+    else
+      require("gitsigns").nav_hunk(direction)
+    end
+  end
+end
+
+---Only in buffers gitsigns attached to: files inside a git repository.
+---@type LazyKeysSpec[]
+local KEYS = {
+  { "]c", go_to_hunk("]c", "next"), desc = "Next hunk" },
+  { "[c", go_to_hunk("[c", "prev"), desc = "Previous hunk" },
+  { "ih", gitsigns("select_hunk"), mode = { "o", "x" }, desc = "Select hunk" },
+
+  -- Press the key again on a staged hunk to unstage it.
+  { "<leader>hs", gitsigns("stage_hunk"), desc = "Stage hunk" },
+  { "<leader>hs", on_selection("stage_hunk"), mode = "x", desc = "Stage selected lines" },
+  { "<leader>hS", gitsigns("stage_buffer"), desc = "Stage buffer" },
+  -- Goes back to the staged version. `u` undoes a reset.
+  { "<leader>hr", gitsigns("reset_hunk"), desc = "Reset hunk" },
+  { "<leader>hr", on_selection("reset_hunk"), mode = "x", desc = "Reset selected lines" },
+  { "<leader>hR", gitsigns("reset_buffer"), desc = "Reset buffer" },
+
+  -- Press the key again to jump into the popup. Move the cursor away, or
+  -- press `q` inside it, to close it.
+  { "<leader>hp", gitsigns("preview_hunk"), desc = "Preview hunk" },
+  -- Stays until the cursor moves.
+  { "<leader>hi", gitsigns("preview_hunk_inline"), desc = "Preview hunk inline" },
+  { "<leader>hb", gitsigns("blame_line", { full = true }), desc = "Blame line" },
+  { "<leader>hB", gitsigns("toggle_current_line_blame"), desc = "Toggle line blame" },
+  -- Close a diff with `:q` in the other window.
+  { "<leader>hd", gitsigns("diffthis"), desc = "Diff against index" },
+  -- The last commit plus anything uncommitted.
+  { "<leader>hD", gitsigns("diffthis", "~"), desc = "Diff against HEAD~1" },
+  { "<leader>hq", gitsigns("setqflist"), desc = "Hunks to quickfix" },
+  { "<leader>hQ", gitsigns("setqflist", "all"), desc = "Repo hunks to quickfix" },
+}
 
 ---@type LazySpec
 return {
   "lewis6991/gitsigns.nvim",
-  -- Load when a file is opened, so signs are there on the first draw.
   event = { "BufReadPre", "BufNewFile" },
   opts = {
-    -- Keymaps are set here instead of in `keys` so they are buffer-local and
-    -- only exist in buffers gitsigns attached to (files inside a git repo).
     on_attach = function(bufnr)
-      local gs = require("gitsigns")
-
-      local function map(mode, lhs, rhs, desc)
-        vim.keymap.set(mode, lhs, rhs, { buffer = bufnr, desc = desc })
-      end
-
-      -- Navigation ------------------------------------------------------------
-
-      -- Jump to the next changed block (hunk) in the file. In a diff window
-      -- (`:diffthis`, `<leader>hd`) the key keeps Vim's own meaning instead:
-      -- jump to the next diff change.
-      map("n", "]c", function()
-        if vim.wo.diff then
-          vim.cmd.normal({ "]c", bang = true })
-        else
-          gs.nav_hunk("next")
-        end
-      end, "Next hunk")
-      -- Same as `]c`, but jumps to the previous hunk.
-      map("n", "[c", function()
-        if vim.wo.diff then
-          vim.cmd.normal({ "[c", bang = true })
-        else
-          gs.nav_hunk("prev")
-        end
-      end, "Previous hunk")
-
-      -- Staging and resetting -------------------------------------------------
-
-      -- Stage the hunk under the cursor, like `git add -p` for just that block.
-      -- Press the key again on a staged hunk to unstage it.
-      map("n", "<leader>hs", gs.stage_hunk, "Stage hunk")
-      -- Reset the hunk under the cursor, which throws away your edits to that
-      -- block and restores the staged version. `u` undoes it.
-      map("n", "<leader>hr", gs.reset_hunk, "Reset hunk")
-      -- Stage or reset only the selected lines. `line(".")` and `line("v")` are
-      -- the two ends of the selection.
-      map("x", "<leader>hs", function()
-        gs.stage_hunk({ vim.fn.line("."), vim.fn.line("v") })
-      end, "Stage selected lines")
-      map("x", "<leader>hr", function()
-        gs.reset_hunk({ vim.fn.line("."), vim.fn.line("v") })
-      end, "Reset selected lines")
-      map("n", "<leader>hS", gs.stage_buffer, "Stage buffer")
-      -- Reset every change in the file to the staged version.
-      map("n", "<leader>hR", gs.reset_buffer, "Reset buffer")
-
-      -- Viewing changes -------------------------------------------------------
-
-      -- Popup with the hunk's old and new lines. Press the key again to jump
-      -- into the popup. Move the cursor away, or press `q` inside it, to close
-      -- it.
-      map("n", "<leader>hp", gs.preview_hunk, "Preview hunk")
-      -- Show the old lines inline, above the new ones, until the cursor moves.
-      map("n", "<leader>hi", gs.preview_hunk_inline, "Preview hunk inline")
-
-      -- Blame -----------------------------------------------------------------
-
-      -- Popup with the author, date and full message of the commit that last
-      -- changed this line.
-      map("n", "<leader>hb", function()
-        gs.blame_line({ full = true })
-      end, "Blame line")
-      -- Toggle a faint "author, time ago - summary" note at the end of the
-      -- cursor line.
-      map("n", "<leader>hB", gs.toggle_current_line_blame, "Toggle line blame")
-
-      -- Diffs -----------------------------------------------------------------
-
-      -- Side-by-side diff against the staged version, i.e. what `git diff`
-      -- shows. Close it with `:q` in the other window.
-      map("n", "<leader>hd", gs.diffthis, "Diff against index")
-      -- Side-by-side diff against the commit before HEAD ("~" is HEAD~1): your
-      -- last commit plus anything uncommitted.
-      map("n", "<leader>hD", function()
-        gs.diffthis("~")
-      end, "Diff against HEAD~1")
-
-      -- Quickfix --------------------------------------------------------------
-
-      -- Put this file's hunks in the quickfix list and open it. `<CR>` jumps to
-      -- one; `:cnext` / `:cprev` move between them.
-      map("n", "<leader>hq", gs.setqflist, "Hunks to quickfix")
-      -- Same, for every changed file in the repo. Handy for reviewing
-      -- everything before a commit.
-      map("n", "<leader>hQ", function()
-        gs.setqflist("all")
-      end, "Repo hunks to quickfix")
-
-      -- Text object -----------------------------------------------------------
-
-      -- The hunk under the cursor, usable after an operator or in visual mode:
-      -- `vih` selects it, `dih` deletes it, `yih` yanks it.
-      map({ "o", "x" }, "ih", gs.select_hunk, "Select hunk")
+      map(KEYS, bufnr)
     end,
   },
 }

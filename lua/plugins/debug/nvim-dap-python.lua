@@ -11,7 +11,8 @@
 ---Folders that hold a project's virtual environment.
 local VENV_FOLDERS = { ".venv", "venv" }
 
--- Offer the last module again at the prompt.
+---Offered again at the prompt.
+---@type string?
 local last_module
 
 ---Interpreter of a virtual environment directly inside `dir`, if it has one.
@@ -66,6 +67,16 @@ local function debug_module(extra)
   end)
 end
 
+local function debug_module_and_libraries()
+  debug_module({ justMyCode = false })
+end
+
+---@type LazyKeysSpec[]
+local KEYS = {
+  { "<leader>dm", debug_module, desc = "Debug a Python module" },
+  { "<leader>dM", debug_module_and_libraries, desc = "Debug a Python module, including library code" },
+}
+
 ---@type LazySpec
 return {
   "mfussenegger/nvim-dap-python",
@@ -77,16 +88,7 @@ return {
   -- `<leader>dc` loads only nvim-dap, so debugpy must be registered by the time
   -- a Python buffer exists.
   ft = "python",
-  keys = {
-    { "<leader>dm", debug_module, desc = "Debug a Python module" },
-    {
-      "<leader>dM",
-      function()
-        debug_module({ justMyCode = false })
-      end,
-      desc = "Debug a Python module, including library code",
-    },
-  },
+  keys = KEYS,
   opts = {
     -- The defaults add test and remote entries, and a menu on every start.
     include_configs = false,

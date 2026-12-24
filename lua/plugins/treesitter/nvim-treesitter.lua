@@ -3,7 +3,7 @@
 ---Treesitter parses each buffer into a syntax tree, which Neovim uses for
 ---highlighting and folding that follow the code's structure. Neovim bundles
 ---parsers for only a few languages; this plugin downloads and compiles the
----rest and adds a treesitter-based indentexpr.
+---rest and adds a treesitter-based 'indentexpr'.
 ---
 ---Uses the `main` branch, the rewrite for Neovim 0.12+. Compiling parsers
 ---needs the tree-sitter CLI (tree-sitter-cli) and a C compiler; check both
@@ -34,9 +34,9 @@ local PARSERS = {
 
   -- Programming languages
   "go",
-  "gomod", -- go.mod
-  "gosum", -- go.sum
-  "gowork", -- go.work
+  "gomod", -- `go.mod`
+  "gosum", -- `go.sum`
+  "gowork", -- `go.work`
   "python",
 
   -- Web
@@ -48,9 +48,9 @@ local PARSERS = {
 
   -- Injections: never a buffer's own language; they highlight code embedded
   -- in another one
-  "jsdoc", -- /** @param */ comments in JavaScript and TypeScript
-  "luadoc", -- ---@type annotations in Lua
-  "luap", -- Lua patterns in string.match, gsub, ...
+  "jsdoc", -- `/** @param */` comments in JavaScript and TypeScript
+  "luadoc", -- `---@type` annotations in Lua
+  "luap", -- Lua patterns in `string.match`, `gsub`, ...
   "regex", -- regex literals in JavaScript, Python, ...
 }
 
@@ -85,12 +85,12 @@ return {
       desc = "Enable treesitter highlight, folds and indent",
       ---@param args vim.api.keyset.create_autocmd.callback_args
       callback = function(args)
-        -- pcall: fails when no parser is installed for this filetype
+        -- Fails when no parser is installed for this filetype.
         if not pcall(vim.treesitter.start, args.buf) then
           return
         end
-        -- Fold options are window-local; [0][0] sets them for this buffer in
-        -- the current window only.
+        -- Fold options are window-local; `[0][0]` sets them for this buffer
+        -- in the current window only.
         vim.wo[0][0].foldmethod = "expr"
         vim.wo[0][0].foldexpr = "v:lua.vim.treesitter.foldexpr()"
         -- nvim-treesitter's indent is experimental; it replaces the filetype

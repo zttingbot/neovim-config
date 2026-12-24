@@ -13,8 +13,5 @@ return {
   -- Load at startup. `setup()` prepends mason's `bin/` to `$PATH`, which must
   -- happen before any server starts.
   lazy = false,
-  opts = {
-    -- Same border as 'winborder', which mason doesn't read.
-    ui = { border = "single" },
-  },
+  opts = {},
 }

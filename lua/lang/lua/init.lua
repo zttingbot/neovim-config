@@ -8,6 +8,7 @@
 ---projects are supported and what they must have installed.
 ---@see https://lunarmodules.github.io/busted/
 
+local errors = require("lang.lua.errors")
 local target = require("lang.lua.target")
 
 ---@type user.lang.Language
@@ -16,8 +17,8 @@ return {
   filetypes = target.filetypes,
   scopes = { cursor = "test or group under cursor", unit = "file", project = "project" },
   target = target.find,
-  -- Failures are only shown in the output for now, not in the quickfix list.
-  parse_line = function() end,
+  parse_line = errors.parse_line,
+  explain = errors.explain,
 
   ---@param file user.lua.File
   run = function(file)
@@ -32,8 +33,9 @@ return {
     local script = vim.api.nvim_get_runtime_file("lua/lang/lua/run_busted.lua", false)[1]
     local args = vim.list_slice(file.interpreter)
     -- `--ignore-lua`, because the project's `.busted` may switch to another
-    -- interpreter.
-    vim.list_extend(args, { script, "--ignore-lua" })
+    -- interpreter. `--verbose` adds tracebacks, which name the line of the test
+    -- when the error is in the code it calls.
+    vim.list_extend(args, { script, "--ignore-lua", "--verbose" })
     vim.list_extend(args, extra)
     if file.filter then
       table.insert(args, "--filter=" .. file.filter)

@@ -10,6 +10,7 @@ local lang = require("test.helpers.lang")
 local lua = require("test.helpers.lua")
 
 local expect_output = lang.expect_output
+local expect_quickfix = lang.expect_quickfix
 
 ---Create a project with busted and open its first file.
 ---@param files { [1]: string, [2]: string }[] path and content
@@ -79,6 +80,79 @@ t.describe("Lua commands", function()
     n.command([[%s/"no editor"/"in " .. vim.fs.basename("\/a\/neovim")/]])
     n.feed([[\r]])
     expect_output("in neovim")
+  end)
+
+  t.it("list the places of an error, once each, until it is fixed", function()
+    config.need_command("lua", "-v")
+    local dir = config.open_project({
+      { "my app/main.lua", 'local ok = false\nrequire("other").check(ok)\nprint("done")' },
+      { "other.lua", "local M = {}\nfunction M.check(ok)\n  if not ok then error('no') end\nend\nreturn M" },
+      { "app-1.rockspec", "" },
+    })
+    n.feed([[\r]])
+    expect_quickfix(dir, { "other.lua:3", "my app/main.lua:2" })
+
+    n.command("%s/false/true/")
+    n.feed([[\r]])
+    expect_quickfix(dir, {})
+  end)
+
+  t.it("list a syntax error", function()
+    config.need_command("lua", "-v")
+    local dir = config.open_project({ { "main.lua", "x = 1\ny = = 2" } })
+    n.feed([[\r]])
+    expect_quickfix(dir, { "main.lua:2" })
+  end)
+
+  t.it("list a file whose path Lua shortens", function()
+    local folder = ("long-name-"):rep(6)
+    local dir = config.open_project({
+      { folder .. "/main.lua", "vim.opt.runtimepath:prepend(vim.fn.getcwd())\nrequire('app').fail()" },
+      { folder .. "/lua/app/init.lua", "return {\n  fail = function()\n    error('no')\n  end,\n}" },
+      -- Has the same name, but isn't the one that failed.
+      { folder .. "/init.lua", "\n\n\n" },
+      { folder .. "/app-1.rockspec", "" },
+    })
+    n.feed([[\r]])
+    expect_quickfix(dir, { folder .. "/lua/app/init.lua:3", folder .. "/main.lua:2" })
+  end)
+
+  t.it("list failed tests, and errors in the code they call", function()
+    local dir = open_project({
+      {
+        "spec/a_spec.lua",
+        [[
+it("fails", function()
+  assert.is_true(false)
+end)
+
+it("has an error", function()
+  require("app").fail()
+end)]],
+      },
+      { "spec/b_spec.lua", "x = = 1" },
+      { "src/app.lua", "return {\n  fail = function()\n    error('no')\n  end,\n}" },
+    })
+    n.feed([[\p]])
+    expect_quickfix(dir, { "spec/a_spec.lua:2", "src/app.lua:3", "spec/a_spec.lua:6" })
+    n.command("edit " .. dir .. "/spec/b_spec.lua")
+    n.feed([[\p]])
+    expect_quickfix(dir, { "spec/b_spec.lua:1" })
+  end)
+
+  t.it("explain that busted is missing", function()
+    config.need_command("lua", "-v")
+    config.open_project({
+      { "spec/a_spec.lua", 'it("a", function() end)' },
+      -- Hides any busted installed on this computer.
+      { "lua", '#!/bin/sh\nexport LUA_PATH="./?.lua"\nexec lua "$@"' },
+    })
+    local lua_path = vim.fs.joinpath(n.fn.expand("%:p:h:h"), "lua")
+    assert(vim.fn.setfperm(lua_path, "rwxr-xr-x") == 1)
+    n.feed([[\p]])
+    t.retry(nil, 5000, function()
+      assert(n.exec_capture("messages"):find("this project's Lua doesn't have busted", 1, true))
+    end)
   end)
 
   t.it("test a file or the project", function()

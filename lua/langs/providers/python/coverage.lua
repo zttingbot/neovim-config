@@ -5,33 +5,33 @@
 ---@type user.langs.Coverage
 local M = {}
 
-local base = vim.fs.joinpath(vim.fn.stdpath("run"), ("python-cover-%d"):format(vim.fn.getpid()))
-local report = base .. ".json"
-local data = base .. ".data"
+---@param folder string
+---@return string
+local function report_in(folder)
+  return vim.fs.joinpath(folder, "report.json")
+end
 
--- `--cov` comes first, because it would take a path after it as its value.
-M.args = { "--cov", "--cov-report=json:" .. report }
+function M.args(folder)
+  -- `--cov` comes first, because it would take a path after it as its value.
+  return { "--cov", "--cov-report=json:" .. report_in(folder) }
+end
 
 ---Keeps the data file, `.coverage`, out of the project.
-M.env = { COVERAGE_FILE = data }
-
----Delete the report and data of the last run.
-function M.clear()
-  vim.fn.delete(report)
-  vim.fn.delete(data)
+function M.env(folder)
+  return { COVERAGE_FILE = vim.fs.joinpath(folder, "data") }
 end
 
 ---Lines in the report a test run just wrote.
 ---@param file user.python.File
+---@param folder string
 ---@return user.langs.CoveredLines?
-function M.read(file)
+function M.read(file, folder)
+  local report = report_in(folder)
   -- A run that finds no tests may write none.
-  local text = vim.fn.filereadable(report) == 1 and table.concat(vim.fn.readfile(report), "\n")
-  M.clear()
-  if not text then
+  if vim.fn.filereadable(report) == 0 then
     return
   end
-  local files = vim.json.decode(text).files
+  local files = vim.json.decode(table.concat(vim.fn.readfile(report), "\n")).files
   local lines = {}
   for name, measured in pairs(files) do
     local path = vim.fs.normalize(vim.startswith(name, "/") and name or vim.fs.joinpath(file.cwd, name))

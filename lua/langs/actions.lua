@@ -1,83 +1,83 @@
 ---What the keys in `lua/keymaps/lang.lua` do with a language and its target.
----A language's own keys use `start()`.
 ---
 ---`lua/langs/init.lua` explains the fields of a language, finds the target and
 ---only maps the keys whose fields the language has.
 
 local command = require("langs.command")
 local coverage = require("langs.coverage")
+local debugger = require("langs.debug")
+local output = require("langs.output")
+local sessions = require("langs.session")
 
 local M = {}
 
----Arguments last given to a program, by language, to offer again at the prompt.
----@type table<string, string>
-local last_arguments = {}
-
+---Run what a function of the language returns for the target.
 ---@param language user.langs.Language
 ---@param target user.langs.Target
----@param args string[]
----@param title? string
----@param extra? table more fields of the command
-function M.start(language, target, args, title, extra)
-  command.start(vim.tbl_extend("force", {
-    language = language,
-    args = args,
-    cwd = target.cwd,
-    title = title or table.concat(args, " "),
-    program = args[1],
-  }, extra or {}))
+---@param plan fun(target: user.langs.Target): user.langs.Command
+function M.start(language, target, plan)
+  command.start(language, function()
+    return plan(target)
+  end)
 end
 
 ---@param language user.langs.Language
 ---@param target user.langs.Target
 function M.build(language, target)
-  M.start(language, target, language.build(target))
+  M.start(language, target, language.build)
 end
 
 ---@param language user.langs.Language
 ---@param target user.langs.Target
 function M.run(language, target)
-  M.start(language, target, language.run(target))
+  M.start(language, target, language.run)
 end
 
 ---Asks for arguments, written as in a shell.
 ---@param language user.langs.Language
 ---@param target user.langs.Target
 function M.run_with_arguments(language, target)
-  local default = last_arguments[language.name]
-  vim.ui.input({ prompt = "Arguments: ", default = default }, function(input)
+  local session = sessions.of(language)
+  vim.ui.input({ prompt = "Arguments: ", default = session.arguments }, function(input)
     if not input then
       return
     end
-    last_arguments[language.name] = input
-    local args, title = language.run(target)
-    title = ("%s %s"):format(title or table.concat(args, " "), input)
-    local shell = vim.list_extend({ "sh", "-c", 'exec "$0" "$@" ' .. input }, args)
-    M.start(language, target, shell, title, { program = args[1] })
+    session.arguments = input
+    command.start(language, function()
+      return command.with_arguments(language.run(target), input)
+    end)
   end)
 end
 
 ---@param language user.langs.Language
 ---@param target user.langs.Target
 function M.test(language, target)
-  M.start(language, target, language.test(target, {}))
+  command.start(language, function()
+    return language.test(target, {})
+  end)
 end
 
 ---Runs the same tests as `test`, then marks the lines they ran and missed.
 ---@param language user.langs.Language
 ---@param target user.langs.Target
 function M.cover(language, target)
-  local args, title = language.test(target, language.coverage.args)
-  M.start(language, target, args, title, {
-    env = language.coverage.env,
-    -- A replaced run may leave a report that nothing read, and this one may
-    -- fail before it writes its own.
-    on_start = language.coverage.clear,
-    -- Failing tests still measure coverage.
-    on_exit = function(started)
-      local lines = language.coverage.read(target)
+  local measure = language.coverage
+  -- Only this run writes here, so it can't read the report of another.
+  local folder = vim.fn.tempname()
+  command.start(language, function()
+    local test = language.test(target, measure.args(folder))
+    return vim.tbl_extend("force", test, { env = measure.env and measure.env(folder) })
+  end, {
+    on_start = function()
+      vim.fn.mkdir(folder, "p")
+    end,
+    on_end = function(result)
+      -- Failing tests still measure coverage.
+      local finished = result.status == "passed" or result.status == "failed"
+      local lines = finished and measure.read(target, folder)
+      vim.fn.delete(folder, "rf")
       if lines then
-        coverage.show(lines, started)
+        coverage.show(lines, result.started)
       end
     end,
   })
@@ -86,7 +86,21 @@ end
 ---@param language user.langs.Language
 ---@param target user.langs.Target
 function M.debug(language, target)
-  language.debug(target)
+  debugger.test(language, target)
+end
+
+function M.clear_coverage()
+  coverage.clear()
+end
+
+---@param language user.langs.Language
+function M.rerun(language)
+  command.rerun(language)
+end
+
+---@param language user.langs.Language
+function M.toggle_output(language)
+  output.toggle(sessions.of(language))
 end
 
 return M

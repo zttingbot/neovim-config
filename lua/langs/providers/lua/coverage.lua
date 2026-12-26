@@ -6,37 +6,36 @@
 ---@type user.langs.Coverage
 local M = {}
 
-local base = vim.fs.joinpath(vim.fn.stdpath("run"), ("lua-cover-%d"):format(vim.fn.getpid()))
-local report = base .. ".report"
-local stats = base .. ".stats"
+---@param folder string
+---@return string
+local function report_in(folder)
+  return vim.fs.joinpath(folder, "report")
+end
 
-local config = vim.api.nvim_get_runtime_file("lua/langs/providers/lua/scripts/luacov_config.lua", false)[1]
-
-M.args = { "--coverage", "--coverage-config-file=" .. config }
+function M.args()
+  local config = vim.api.nvim_get_runtime_file("lua/langs/providers/lua/scripts/luacov_config.lua", false)[1]
+  return { "--coverage", "--coverage-config-file=" .. config }
+end
 
 ---Keeps LuaCov's files out of the project.
-M.env = { NVIM_LUACOV_REPORT = report, NVIM_LUACOV_STATS = stats }
-
----Delete the report and stats of the last run. LuaCov would add to old stats.
-function M.clear()
-  vim.fn.delete(report)
-  vim.fn.delete(stats)
+function M.env(folder)
+  return { NVIM_LUACOV_REPORT = report_in(folder), NVIM_LUACOV_STATS = vim.fs.joinpath(folder, "stats") }
 end
 
 ---Covered and missed lines from the last test run. The reporter in
----`lua/langs/providers/lua/scripts/luacov_config.lua` writes each as `12:1:src/app.lua`:
----line 12 of that file ran. A 0 means it was missed.
+---`lua/langs/providers/lua/scripts/luacov_config.lua` writes each as
+---`12:1:src/app.lua`: line 12 of that file ran. A 0 means it was missed.
 ---@param file user.lua.File
+---@param folder string
 ---@return user.langs.CoveredLines?
-function M.read(file)
+function M.read(file, folder)
+  local report = report_in(folder)
   -- A run without LuaCov writes none.
-  local text = vim.fn.filereadable(report) == 1 and vim.fn.readfile(report)
-  M.clear()
-  if not text then
+  if vim.fn.filereadable(report) == 0 then
     return
   end
   local lines = {}
-  for _, line in ipairs(text) do
+  for _, line in ipairs(vim.fn.readfile(report)) do
     local lnum, ran, name = line:match("^(%d+):([01]):(.+)$")
     if lnum then
       local path = vim.fs.normalize(vim.startswith(name, "/") and name or vim.fs.joinpath(file.cwd, name))

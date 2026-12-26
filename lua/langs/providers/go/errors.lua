@@ -17,7 +17,7 @@ end
 ---Place a line names, if any.
 ---@param line string without colors and line endings
 ---@param cwd string folder that relative paths start from
----@return vim.quickfix.entry?
+---@return user.langs.Place?
 function M.parse_line(line, cwd)
   -- `go test` runs `go vet` first, which starts its errors with this.
   line = line:gsub("^vet: ", "")
@@ -44,7 +44,7 @@ function M.parse_line(line, cwd)
     filename = path,
     lnum = tonumber(lnum),
     col = tonumber(col),
-    text = in_trace and "called from here" or text or rest:match("^:%s*(.*)$"),
+    text = not in_trace and (text or rest:match("^:%s*(.*)$")) or nil,
   }
 end
 

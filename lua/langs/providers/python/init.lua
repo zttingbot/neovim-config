@@ -4,23 +4,33 @@
 ---this folder does one part of the work.
 ---
 ---Commands run from the project's folder, whatever Neovim's current directory
----is, with the interpreter that `lua/langs/providers/python/interpreter.lua` finds. Tests
----need pytest in the project's environment, and coverage needs pytest-cov too.
----pytest also runs `unittest` tests.
+---is, with the interpreter that `lua/langs/providers/python/interpreter.lua`
+---finds. Tests need pytest in the project's environment, and coverage needs
+---pytest-cov too. pytest also runs `unittest` tests.
 ---@see https://docs.pytest.org/en/stable/how-to/usage.html
 
-local actions = require("langs.actions")
 local errors = require("langs.providers.python.errors")
 local target = require("langs.providers.python.target")
 
----@param language user.langs.Language
----@param project user.python.File
-local function test_last_failures(language, project)
-  local args = language.test(project, { "--last-failed" })
-  actions.start(language, project, args, "pytest --last-failed")
+---@param file user.python.File
+---@param extra string[]
+---@return user.langs.Command
+local function test(file, extra)
+  -- As a module, so tests can import from the project's folder.
+  local args = vim.list_extend({ file.python, "-m", "pytest" }, extra)
+  table.insert(args, file.test)
+  return { args = args, cwd = file.cwd, title = "pytest" .. (file.test and " " .. file.test or "") }
 end
 
----@type user.langs.Key[]
+---@param project user.python.File
+---@return user.langs.Command
+local function test_last_failures(project)
+  local command = test(project, { "--last-failed" })
+  command.title = "pytest --last-failed"
+  return command
+end
+
+---@type user.langs.OwnKey[]
 local KEYS = {
   -- Runs every test when none failed last time.
   { "<localleader>f", test_last_failures, scope = "project", desc = "Test last failures in %s %s" },
@@ -29,26 +39,19 @@ local KEYS = {
 ---@type user.langs.Language
 return {
   name = "Python",
-  filetypes = target.filetypes,
+  filetypes = { "python" },
+  parser = "python",
   scopes = { cursor = "function or class under cursor", unit = "file", project = "project" },
   target = target.find,
   parse_line = errors.parse_line,
   explain = errors.explain,
+  test = test,
   coverage = require("langs.providers.python.coverage"),
-  debug = require("langs.providers.python.debug").test,
+  debug = require("langs.providers.python.debug"),
   keys = KEYS,
 
   ---@param file user.python.File
   run = function(file)
-    return { file.python, file.arg }, "python " .. file.arg
-  end,
-
-  ---@param file user.python.File
-  ---@param extra string[]
-  test = function(file, extra)
-    -- As a module, so tests can import from the project's folder.
-    local args = vim.list_extend({ file.python, "-m", "pytest" }, extra)
-    table.insert(args, file.test)
-    return args, "pytest" .. (file.test and " " .. file.test or "")
+    return { args = { file.python, file.arg }, cwd = file.cwd, title = "python " .. file.arg }
   end,
 }

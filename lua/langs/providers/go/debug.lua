@@ -4,18 +4,12 @@
 
 local target = require("langs.providers.go.target")
 
-local M = {}
-
 ---@param pkg user.go.Package
 ---@param mode "debug"|"test"
----@param name string
 ---@param args? string[] arguments to the program or test binary
----@return dap.Configuration
-local function configuration(pkg, mode, name, args)
+---@return table
+local function settings(pkg, mode, args)
   return {
-    type = "go",
-    request = "launch",
-    name = name,
     mode = mode,
     program = pkg.arg,
     args = args,
@@ -26,30 +20,21 @@ local function configuration(pkg, mode, name, args)
   }
 end
 
----Debugs the current package, or its tests from a test file. A callable table,
----so nvim-dap looks at the current file on every start.
----@type dap.Configuration
-local current_package = setmetatable({ type = "go", request = "launch", name = "Current package" }, {
-  __call = function(self)
-    local pkg = target.find("unit")
-    if not pkg then
-      return { type = self.type, request = self.request, name = self.name, program = require("dap").ABORT }
-    end
-    local is_test = vim.endswith(vim.api.nvim_buf_get_name(0), "_test.go")
-    return configuration(pkg, is_test and "test" or "debug", self.name)
+---@type user.langs.Debug
+return {
+  type = "go",
+
+  ---The current package, or its tests from a test file.
+  ---@param pkg user.go.Package
+  unit = function(pkg)
+    return settings(pkg, vim.endswith(pkg.path, "_test.go") and "test" or "debug")
   end,
-})
 
----What `<leader>dc` offers in a Go file.
----@type dap.Configuration[]
-M.configurations = { current_package }
-
----Debug only one test, benchmark, fuzz test or example.
----@param pkg user.go.Package
-function M.test(pkg)
-  local args = target.test_flags(pkg.test, "-test.")
-  table.insert(args, "-test.v")
-  require("dap").run(configuration(pkg, "test", "Test at cursor", args))
-end
-
-return M
+  ---Only one test, benchmark, fuzz test or example.
+  ---@param pkg user.go.Package
+  test = function(pkg)
+    local args = target.test_flags(pkg.test, "-test.")
+    table.insert(args, "-test.v")
+    return settings(pkg, "test", args)
+  end,
+}

@@ -1,14 +1,6 @@
 ---What a Lua command acts on: the file, project or test at the cursor.
----
----Also builds the commands that run and test it, which the debugger shares.
-
-local files = require("langs.files")
-local interpreter = require("langs.providers.lua.interpreter")
 
 local M = {}
-
----Filetypes to save before Lua reads them from disk.
-M.filetypes = { "lua" }
 
 ---busted's functions that define a group of tests.
 local GROUPS = { "describe", "context", "insulate", "expose" }
@@ -17,9 +9,9 @@ local GROUPS = { "describe", "context", "insulate", "expose" }
 local TESTS = { "it", "spec", "test", "pending" }
 
 ---@class user.lua.File: user.langs.Target
+---@field path string
 ---@field arg string path from `cwd`
 ---@field cwd string the project's folder, or the file's own outside a project
----@field interpreter string[]
 ---@field test? string file that busted should run, instead of the whole project
 ---@field filter? string Lua pattern for the full names of the tests to run
 
@@ -37,56 +29,39 @@ local function project_folder(path)
     or vim.fs.dirname(path)
 end
 
----The current file, without its interpreter. Warns when the buffer has none.
----@return { arg: string, cwd: string, path: string }?
-local function current_file()
-  local path = vim.api.nvim_buf_get_name(0)
-  if path == "" or vim.bo.buftype ~= "" then
-    vim.notify("This buffer isn't a file on disk", vim.log.levels.WARN)
-    return
-  end
-  path = vim.fs.normalize(vim.fs.abspath(path))
-  local cwd = project_folder(path)
-  return { arg = assert(vim.fs.relpath(cwd, path)), cwd = cwd, path = path }
-end
-
 ---Pattern for the name a test or group is given. Matches anything when the name
 ---is only known at run time, as for tests defined in a loop.
 ---@param call TSNode
+---@param buf integer
 ---@return string
-local function name_pattern(call)
+local function name_pattern(call, buf)
   local arg = call:field("arguments")[1]:named_child(0)
   if not arg or arg:type() ~= "string" then
     return ".*"
   end
   -- Let Lua read the literal, with its escapes and long brackets. Fails on an
   -- invalid escape, such as one half typed.
-  local literal = loadstring("return " .. vim.treesitter.get_node_text(arg, 0))
+  local literal = loadstring("return " .. vim.treesitter.get_node_text(arg, buf))
   return literal and vim.pesc(literal()) or ".*"
 end
 
----Pattern for the full name of the test at the cursor, which starts with the
----names of the groups around it. Matches a whole group when the cursor is in
----none of its tests. Tests with the same full name all run. Warns when there is
----no test.
+---Pattern for the full name of the test around a node, which starts with the
+---names of the groups around it. Matches a whole group when the node is in none
+---of its tests. Tests with the same full name all run.
+---@param node TSNode?
+---@param buf integer
 ---@return string?
-local function current_test()
-  -- Neovim comes with this parser, so it can't be missing.
-  vim.treesitter.get_parser(0, "lua"):parse()
-  local row, col = unpack(vim.api.nvim_win_get_cursor(0))
-  -- The indent before a test is outside it.
-  local indent = #vim.api.nvim_get_current_line():match("^%s*")
-  local node = vim.treesitter.get_node({ pos = { row - 1, math.max(col, indent) } })
+local function test_around(node, buf)
   local names = {}
   local in_test = false
   while node do
     if node:type() == "function_call" then
-      local func = vim.treesitter.get_node_text(node:field("name")[1], 0)
+      local func = vim.treesitter.get_node_text(node:field("name")[1], buf)
       if vim.list_contains(TESTS, func) then
         -- What is defined inside a test isn't a test.
-        names, in_test = { name_pattern(node) }, true
+        names, in_test = { name_pattern(node, buf) }, true
       elseif vim.list_contains(GROUPS, func) then
-        table.insert(names, 1, name_pattern(node))
+        table.insert(names, 1, name_pattern(node, buf))
       end
     end
     node = node:parent()
@@ -94,57 +69,29 @@ local function current_test()
   if #names > 0 then
     return "^" .. table.concat(names, " ") .. (in_test and "$" or " ")
   end
-  vim.notify("The cursor isn't in a test", vim.log.levels.WARN)
 end
 
----Find what a command acts on, and save. Warns when there is nothing or a file
----can't be saved.
----@param scope user.langs.Scope
+---Find what a command acts on.
+---@param context user.langs.Context
 ---@return user.lua.File?
-function M.find(scope)
-  local file = current_file()
-  local filter = file and scope == "cursor" and current_test() or nil
-  if not file or (scope == "cursor" and not filter) then
-    return
+---@return string? reason there is none
+function M.find(context)
+  local filter
+  if context.scope == "cursor" then
+    filter = test_around(context.node, context.buf)
+    if not filter then
+      return nil, "The cursor isn't in a test"
+    end
   end
-  -- The interpreter depends on the code, which is read from disk.
-  if not files.save(M.filetypes) then
-    return
-  end
+  local cwd = project_folder(context.path)
+  local arg = assert(vim.fs.relpath(cwd, context.path))
   return {
-    arg = file.arg,
-    cwd = file.cwd,
-    interpreter = interpreter.find(file.path),
-    test = scope ~= "project" and file.arg or nil,
+    path = context.path,
+    arg = arg,
+    cwd = cwd,
+    test = context.scope ~= "project" and arg or nil,
     filter = filter,
   }
-end
-
----@param file user.lua.File
----@return string[]
-function M.run_command(file)
-  local args = vim.list_slice(file.interpreter)
-  table.insert(args, file.arg)
-  return args
-end
-
----@param file user.lua.File
----@param extra string[]
----@return string[]
-function M.test_command(file, extra)
-  local script = vim.api.nvim_get_runtime_file("lua/langs/providers/lua/scripts/run_busted.lua", false)[1]
-  local args = vim.list_slice(file.interpreter)
-  -- `--ignore-lua`, because the project's `.busted` may switch to another
-  -- interpreter. `--verbose` adds tracebacks, which name the line of the test
-  -- when the error is in the code it calls.
-  vim.list_extend(args, { script, "--ignore-lua", "--verbose" })
-  vim.list_extend(args, extra)
-  if file.filter then
-    table.insert(args, "--filter=" .. file.filter)
-  end
-  -- Without a file, busted runs what `.busted` says, or else `spec/`.
-  table.insert(args, file.test)
-  return args
 end
 
 return M

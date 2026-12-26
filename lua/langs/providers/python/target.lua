@@ -4,9 +4,6 @@ local interpreter = require("langs.providers.python.interpreter")
 
 local M = {}
 
----Filetypes to save before Python reads them from disk.
-M.filetypes = { "python" }
-
 ---Files pytest reads its settings from, and the section they must have for that.
 ---Without it they may only configure another tool, such as Flake8.
 ---@type table<string, string>
@@ -54,26 +51,10 @@ local function project_folder(path)
     or vim.fs.dirname(path)
 end
 
----The current file. Warns when the buffer has none.
----@return user.python.File?
-local function current_file()
-  local path = vim.api.nvim_buf_get_name(0)
-  if path == "" or vim.bo.buftype ~= "" then
-    vim.notify("This buffer isn't a file on disk", vim.log.levels.WARN)
-    return
-  end
-  path = vim.fs.normalize(vim.fs.abspath(path))
-  local cwd = project_folder(path)
-  return { arg = assert(vim.fs.relpath(cwd, path)), cwd = cwd, python = interpreter.find(path) }
-end
-
----Classes and functions around the cursor, outermost first.
+---Classes and functions around a node, outermost first.
+---@param node TSNode?
 ---@return TSNode[]
-local function definitions_at_cursor()
-  local row, col = unpack(vim.api.nvim_win_get_cursor(0))
-  -- The indent before a method is outside it.
-  local indent = #vim.api.nvim_get_current_line():match("^%s*")
-  local node = vim.treesitter.get_node({ pos = { row - 1, math.max(col, indent) } })
+local function definitions_around(node)
   local definitions = {}
   while node do
     -- Decorators are outside the definition they belong to.
@@ -89,46 +70,43 @@ end
 
 ---pytest's name for the test at the cursor, such as `test_a.py::TestA::test_b`.
 ---Names a whole class when the cursor is in none of its methods. Parameters are
----only known at run time, so a parametrized test runs with all of them. Warns
+---only known at run time, so a parametrized test runs with all of them. Nothing
 ---outside functions and classes. Projects can configure which of those are
 ---tests, so only pytest can tell.
----@param file user.python.File
+---@param file string
+---@param context user.langs.Context
 ---@return string?
-local function current_test(file)
-  local parser = vim.treesitter.get_parser(0, "python", { error = false })
-  if not parser then
-    vim.notify("Finding the test needs the Python treesitter parser: `:TSInstall python`", vim.log.levels.WARN)
-    return
-  end
-  parser:parse()
-  local names = { file.arg }
-  for _, definition in ipairs(definitions_at_cursor()) do
+local function current_test(file, context)
+  local names = { file }
+  for _, definition in ipairs(definitions_around(context.node)) do
     local name_node = definition:field("name")[1]
-    local name = name_node and vim.treesitter.get_node_text(name_node, 0) or ""
+    local name = name_node and vim.treesitter.get_node_text(name_node, context.buf) or ""
     table.insert(names, name)
     if definition:type() == "function_definition" then
       -- What is defined inside a test isn't a test.
       break
     end
   end
-  if #names > 1 then
-    return table.concat(names, "::")
-  end
-  vim.notify("The cursor isn't in a test", vim.log.levels.WARN)
+  return #names > 1 and table.concat(names, "::") or nil
 end
 
----Find what a command acts on. Warns when there is nothing.
----@param scope user.langs.Scope
+---Find what a command acts on.
+---@param context user.langs.Context
 ---@return user.python.File?
-function M.find(scope)
-  local file = current_file()
-  if file and scope == "unit" then
-    file.test = file.arg
-  elseif file and scope == "cursor" then
-    file.test = current_test(file)
-    return file.test and file or nil
+---@return string? reason there is none
+function M.find(context)
+  local cwd = project_folder(context.path)
+  local arg = assert(vim.fs.relpath(cwd, context.path))
+  local test
+  if context.scope == "unit" then
+    test = arg
+  elseif context.scope == "cursor" then
+    test = current_test(arg, context)
+    if not test then
+      return nil, "The cursor isn't in a test"
+    end
   end
-  return file
+  return { arg = arg, cwd = cwd, python = interpreter.find(context.path), test = test }
 end
 
 return M

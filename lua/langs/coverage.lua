@@ -96,6 +96,14 @@ end
 function M.show(lines, started)
   measured, measured_at = lines, started
   mark_loaded_buffers()
+  vim.api.nvim_create_autocmd("BufReadPost", {
+    group = vim.api.nvim_create_augroup("user_coverage", { clear = true }),
+    desc = "Show test coverage in files opened later",
+    ---@param args vim.api.keyset.create_autocmd.callback_args
+    callback = function(args)
+      mark_buffer(args.buf)
+    end,
+  })
 end
 
 ---Remove the marks from every file and forget the measurement.
@@ -103,15 +111,5 @@ function M.clear()
   measured = {}
   mark_loaded_buffers()
 end
-
----Mark files opened after coverage was measured.
-vim.api.nvim_create_autocmd("BufReadPost", {
-  group = vim.api.nvim_create_augroup("user_coverage", { clear = true }),
-  desc = "Show test coverage",
-  ---@param args vim.api.keyset.create_autocmd.callback_args
-  callback = function(args)
-    mark_buffer(args.buf)
-  end,
-})
 
 return M

@@ -16,7 +16,7 @@ end
 ---Place a line names, if any.
 ---@param line string without colors and line endings
 ---@param cwd string folder that relative paths start from
----@return vim.quickfix.entry?
+---@return user.langs.Place?
 function M.parse_line(line, cwd)
   -- pytest puts `E` before a traceback it quotes, and Python puts `|` before
   -- those in an exception group.
@@ -33,7 +33,7 @@ function M.parse_line(line, cwd)
   if vim.fn.filereadable(path) == 0 or is_library(path) then
     return
   end
-  return { filename = path, lnum = tonumber(lnum), text = text ~= "" and text or "called from here" }
+  return { filename = path, lnum = tonumber(lnum), text = text ~= "" and text or nil }
 end
 
 ---Reason for a failure to run the tests at all.

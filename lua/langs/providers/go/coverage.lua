@@ -5,13 +5,14 @@
 ---@type user.langs.Coverage
 local M = {}
 
-local profile = vim.fs.joinpath(vim.fn.stdpath("run"), ("go-cover-%d.out"):format(vim.fn.getpid()))
+---@param folder string
+---@return string
+local function profile_in(folder)
+  return vim.fs.joinpath(folder, "profile.out")
+end
 
-M.args = { "-coverprofile=" .. profile }
-
----Delete the profile of the last run.
-function M.clear()
-  vim.fn.delete(profile)
+function M.args(folder)
+  return { "-coverprofile=" .. profile_in(folder) }
 end
 
 ---Name of the module in a folder, which starts its packages' import paths.
@@ -43,8 +44,9 @@ end
 ---`example.com/app/user/user.go:12.20,14.3 2 0`: a range, its number of
 ---statements and how often it ran.
 ---@param pkg user.go.Package
+---@param profile string
 ---@return user.langs.CoveredLines
-local function read_profile(pkg)
+local function read_profile(pkg, profile)
   local prefix = pkg.in_module and (module_name(pkg.cwd) or "") .. "/"
   local result = {}
   for _, line in ipairs(vim.fn.readfile(profile)) do
@@ -72,15 +74,14 @@ end
 
 ---Lines in the profile a test run just wrote.
 ---@param pkg user.go.Package the tested package, or one in the tested module
+---@param folder string
 ---@return user.langs.CoveredLines?
-function M.read(pkg)
+function M.read(pkg, folder)
+  local profile = profile_in(folder)
   -- A run that doesn't compile writes none.
-  if vim.fn.filereadable(profile) == 0 then
-    return
+  if vim.fn.filereadable(profile) == 1 then
+    return read_profile(pkg, profile)
   end
-  local lines = read_profile(pkg)
-  M.clear()
-  return lines
 end
 
 return M

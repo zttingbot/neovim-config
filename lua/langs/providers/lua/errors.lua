@@ -49,7 +49,7 @@ end
 ---Place a line names, if any.
 ---@param line string without colors and line endings
 ---@param cwd string folder that relative paths start from
----@return vim.quickfix.entry?
+---@return user.langs.Place?
 function M.parse_line(line, cwd)
   -- busted puts `Error → ` before an error it has no test for.
   local indent, file, lnum, text = line:gsub("^%S+ → ", ""):match("^(%s*)(.-):(%d+):%s*(.*)$")
@@ -64,7 +64,7 @@ function M.parse_line(line, cwd)
     return
   end
   local in_trace = indent ~= "" and vim.startswith(text, "in ")
-  return { filename = path, lnum = tonumber(lnum), text = in_trace and "called from here" or text }
+  return { filename = path, lnum = tonumber(lnum), text = not in_trace and text or nil }
 end
 
 ---Reason for a failure to run the tests at all.

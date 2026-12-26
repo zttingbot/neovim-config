@@ -2,37 +2,31 @@
 
 local M = {}
 
----Filetypes to save before Go or Delve reads them from disk.
-M.filetypes = { "go", "gomod", "gowork" }
-
 ---Every package in the module, as an argument to Go.
 M.ALL_PACKAGES = "./..."
 
 ---@class user.go.Package: user.langs.Target
+---@field path string the current file
 ---@field dir string
 ---@field arg string the package as an argument to Go
 ---@field cwd string where to run Go: the module's folder, if there is one
 ---@field in_module boolean
 ---@field test? string[] name of the only test to run, then of the subtests in it
 
----Package of the current file. Warns when there is none.
----@return user.go.Package?
-local function current_package()
-  local path = vim.api.nvim_buf_get_name(0)
-  if path == "" or vim.bo.buftype ~= "" then
-    vim.notify("This buffer isn't a file on disk", vim.log.levels.WARN)
-    return
-  end
-  path = vim.fs.normalize(vim.fs.abspath(path))
+---Package of a file.
+---@param path string
+---@return user.go.Package
+local function package_of(path)
   local dir = vim.fs.dirname(path)
   local root = vim.fs.root(path, "go.mod")
   if not root then
     -- Outside a module, Go only accepts files.
-    return { dir = dir, arg = vim.fs.basename(path), cwd = dir, in_module = false }
+    return { path = path, dir = dir, arg = vim.fs.basename(path), cwd = dir, in_module = false }
   end
   local relative = vim.fs.relpath(root, dir)
   -- Without `./`, Go would look for a standard library package.
-  return { dir = dir, arg = relative == "." and "." or "./" .. relative, cwd = root, in_module = true }
+  local arg = relative == "." and "." or "./" .. relative
+  return { path = path, dir = dir, arg = arg, cwd = root, in_module = true }
 end
 
 local ESCAPES = { a = "\a", b = "\b", f = "\f", n = "\n", r = "\r", t = "\t", v = "\v" }
@@ -59,17 +53,18 @@ end
 
 ---Name of the subtest a call like `t.Run("name", ...)` starts.
 ---@param call TSNode
+---@param buf integer
 ---@return string? name nothing when it is only known at run time
 ---@return boolean is_subtest
-local function subtest_name(call)
+local function subtest_name(call, buf)
   local func = call:field("function")[1]
   local args = call:field("arguments")[1]
   -- Only the usual names, because other values have a `Run` method too.
-  if not func or not args or not vim.list_contains({ "t.Run", "b.Run" }, vim.treesitter.get_node_text(func, 0)) then
+  if not func or not args or not vim.list_contains({ "t.Run", "b.Run" }, vim.treesitter.get_node_text(func, buf)) then
     return nil, false
   end
   local arg = args:named_child(0)
-  local text = arg and vim.treesitter.get_node_text(arg, 0) or ""
+  local text = arg and vim.treesitter.get_node_text(arg, buf) or ""
   if arg and arg:type() == "raw_string_literal" then
     return text:sub(2, -2), true
   elseif arg and arg:type() == "interpreted_string_literal" then
@@ -80,25 +75,17 @@ local function subtest_name(call)
   return nil, true
 end
 
----Names of the test, benchmark, fuzz test or example around the cursor and of
----the subtests in it, outermost first. Stops at a subtest whose name isn't
----written in the call, as in a table of tests. Warns when there is no test.
+---Names of the test, benchmark, fuzz test or example around a node and of the
+---subtests in it, outermost first. Stops at a subtest whose name isn't written
+---in the call, as in a table of tests.
+---@param node TSNode?
+---@param buf integer
 ---@return string[]?
-local function current_test()
-  local parser = vim.treesitter.get_parser(0, "go", { error = false })
-  if not parser then
-    vim.notify("Finding the test needs the Go treesitter parser: `:TSInstall go`", vim.log.levels.WARN)
-    return
-  end
-  parser:parse()
-  local row, col = unpack(vim.api.nvim_win_get_cursor(0))
-  -- The indent before `t.Run` is outside the call.
-  local indent = #vim.api.nvim_get_current_line():match("^%s*")
-  local node = vim.treesitter.get_node({ pos = { row - 1, math.max(col, indent) } })
+local function test_around(node, buf)
   local subtests = {}
   while node and node:type() ~= "function_declaration" do
     if node:type() == "call_expression" then
-      local name, is_subtest = subtest_name(node)
+      local name, is_subtest = subtest_name(node, buf)
       if name and name ~= "" then
         table.insert(subtests, 1, name)
       elseif is_subtest then
@@ -109,14 +96,13 @@ local function current_test()
     node = node:parent()
   end
   local name_node = node and node:field("name")[1]
-  local name = name_node and vim.treesitter.get_node_text(name_node, 0) or ""
+  local name = name_node and vim.treesitter.get_node_text(name_node, buf) or ""
   for _, prefix in ipairs({ "Test", "Benchmark", "Fuzz", "Example" }) do
     -- Go ignores names like `Testify`, with a lowercase letter next.
     if vim.startswith(name, prefix) and not name:find("^%l", #prefix + 1) then
       return vim.list_extend({ name }, subtests)
     end
   end
-  vim.notify("The cursor isn't in a test function", vim.log.levels.WARN)
 end
 
 ---Pattern for `-run` and `-bench` that matches only this test.
@@ -156,24 +142,22 @@ function M.test_flags(names, prefix)
   return { prefix .. "run=" .. test_pattern(names) }
 end
 
----Find what a command acts on. Warns when there is nothing.
----@param scope user.langs.Scope
+---Find what a command acts on.
+---@param context user.langs.Context
 ---@return user.go.Package?
-function M.find(scope)
-  local test = scope == "cursor" and current_test() or nil
-  if scope == "cursor" and not test then
-    return
-  end
-  local pkg = current_package()
-  if pkg and scope == "project" then
+---@return string? reason there is none
+function M.find(context)
+  local pkg = package_of(context.path)
+  if context.scope == "cursor" then
+    pkg.test = test_around(context.node, context.buf)
+    if not pkg.test then
+      return nil, "The cursor isn't in a test function"
+    end
+  elseif context.scope == "project" then
     if not pkg.in_module then
-      vim.notify("No `go.mod` in this folder or above it", vim.log.levels.WARN)
-      return
+      return nil, "No `go.mod` in this folder or above it"
     end
     pkg.arg = M.ALL_PACKAGES
-  end
-  if pkg then
-    pkg.test = test
   end
   return pkg
 end

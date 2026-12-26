@@ -2,16 +2,16 @@
 ---
 ---Saves the language's files, runs the command in the output split and, if it
 ---fails, puts the places its output names in the quickfix list.
----`lua/lang/actions.lua` starts it.
+---`lua/langs/actions.lua` starts it.
 
-local files = require("lang.runner.files")
-local output = require("lang.runner.output")
-local quickfix = require("lang.runner.quickfix")
+local files = require("langs.files")
+local output = require("langs.output")
+local quickfix = require("langs.quickfix")
 
 local M = {}
 
----@class user.lang.Command
----@field language user.lang.Language
+---@class user.langs.Command
+---@field language user.langs.Language
 ---@field args string[]
 ---@field cwd string
 ---@field env? table<string, string>
@@ -21,12 +21,12 @@ local M = {}
 ---@field on_exit? fun(started: { sec: integer, nsec: integer }) also called when the command failed
 
 ---Last command of each language, by name.
----@type table<string, user.lang.Command>
+---@type table<string, user.langs.Command>
 local last_commands = {}
 
 ---Save, then run a command. Only warns when its program is missing or a file
 ---can't be saved.
----@param command user.lang.Command
+---@param command user.langs.Command
 function M.start(command)
   if vim.fn.executable(command.program) == 0 then
     vim.notify(("Can't find `%s`"):format(command.program), vim.log.levels.WARN)
@@ -56,7 +56,7 @@ function M.start(command)
 end
 
 ---Run a language's last command again, where it was started.
----@param language user.lang.Language
+---@param language user.langs.Language
 function M.rerun(language)
   local last_command = last_commands[language.name]
   if last_command then

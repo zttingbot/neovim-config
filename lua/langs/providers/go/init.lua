@@ -1,6 +1,6 @@
 ---Go: what to build, run, test and debug. Only debugging needs a plugin.
 ---
----`lua/lang/init.lua` explains the fields and maps the keys. Each other file in
+---`lua/langs/init.lua` explains the fields and maps the keys. Each other file in
 ---this folder does one part of the work.
 ---
 ---Commands run from the folder of the nearest `go.mod`, so Go finds the module,
@@ -8,31 +8,31 @@
 ---current directory is.
 ---@see https://pkg.go.dev/cmd/go
 
-local actions = require("lang.actions")
-local errors = require("lang.go.errors")
-local target = require("lang.go.target")
+local actions = require("langs.actions")
+local errors = require("langs.providers.go.errors")
+local target = require("langs.providers.go.target")
 
----@param language user.lang.Language
+---@param language user.langs.Language
 ---@param pkg user.go.Package
 local function test_for_races(language, pkg)
   actions.start(language, pkg, language.test(pkg, { "-race" }))
 end
 
----@type user.lang.Key[]
+---@type user.langs.Key[]
 local KEYS = {
   -- Needs a C compiler.
   { "<localleader>P", test_for_races, scope = "unit", desc = "Test %s %s for data races" },
 }
 
----@type user.lang.Language
+---@type user.langs.Language
 return {
   name = "Go",
   filetypes = target.filetypes,
   scopes = { cursor = "function under cursor", unit = "package", project = "module" },
   target = target.find,
   parse_line = errors.parse_line,
-  coverage = require("lang.go.coverage"),
-  debug = require("lang.go.debug").test,
+  coverage = require("langs.providers.go.coverage"),
+  debug = require("langs.providers.go.debug").test,
   keys = KEYS,
 
   ---Only checks that the code compiles: Go would otherwise leave the binary in

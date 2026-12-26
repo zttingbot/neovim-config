@@ -8,7 +8,7 @@ M.filetypes = { "go", "gomod", "gowork" }
 ---Every package in the module, as an argument to Go.
 M.ALL_PACKAGES = "./..."
 
----@class user.go.Package: user.lang.Target
+---@class user.go.Package: user.langs.Target
 ---@field dir string
 ---@field arg string the package as an argument to Go
 ---@field cwd string where to run Go: the module's folder, if there is one
@@ -157,7 +157,7 @@ function M.test_flags(names, prefix)
 end
 
 ---Find what a command acts on. Warns when there is nothing.
----@param scope user.lang.Scope
+---@param scope user.langs.Scope
 ---@return user.go.Package?
 function M.find(scope)
   local test = scope == "cursor" and current_test() or nil

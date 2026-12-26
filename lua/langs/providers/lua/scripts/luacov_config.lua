@@ -1,8 +1,9 @@
 ---Settings for LuaCov, which reads this file itself.
 ---
 ---busted takes LuaCov's settings only from a file, and this one replaces the
----project's `.luacov`, so it loads that first. `lua/lang/lua/coverage.lua` says
----where the report goes and reads it.
+---project's `.luacov`, so it loads that first.
+---`lua/langs/providers/lua/coverage.lua` says where the report goes and reads
+---it.
 ---@see https://lunarmodules.github.io/luacov/
 
 local config = setmetatable({}, { __index = _G })
@@ -22,7 +23,7 @@ end
 config.exclude = config.exclude or {}
 -- Otherwise LuaCov also measures busted, other packages and our own script.
 table.insert(config.exclude, "/share/lua/5%.%d/")
-table.insert(config.exclude, "/lang/lua/scripts/run_busted$")
+table.insert(config.exclude, "/langs/providers/lua/scripts/run_busted$")
 
 config.statsfile = os.getenv("NVIM_LUACOV_STATS")
 config.reportfile = os.getenv("NVIM_LUACOV_REPORT")

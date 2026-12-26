@@ -2,8 +2,8 @@
 ---
 ---Also builds the commands that run and test it, which the debugger shares.
 
-local files = require("lang.runner.files")
-local interpreter = require("lang.lua.interpreter")
+local files = require("langs.files")
+local interpreter = require("langs.providers.lua.interpreter")
 
 local M = {}
 
@@ -16,7 +16,7 @@ local GROUPS = { "describe", "context", "insulate", "expose" }
 ---busted's functions that define a test.
 local TESTS = { "it", "spec", "test", "pending" }
 
----@class user.lua.File: user.lang.Target
+---@class user.lua.File: user.langs.Target
 ---@field arg string path from `cwd`
 ---@field cwd string the project's folder, or the file's own outside a project
 ---@field interpreter string[]
@@ -99,7 +99,7 @@ end
 
 ---Find what a command acts on, and save. Warns when there is nothing or a file
 ---can't be saved.
----@param scope user.lang.Scope
+---@param scope user.langs.Scope
 ---@return user.lua.File?
 function M.find(scope)
   local file = current_file()
@@ -132,7 +132,7 @@ end
 ---@param extra string[]
 ---@return string[]
 function M.test_command(file, extra)
-  local script = vim.api.nvim_get_runtime_file("lua/lang/lua/scripts/run_busted.lua", false)[1]
+  local script = vim.api.nvim_get_runtime_file("lua/langs/providers/lua/scripts/run_busted.lua", false)[1]
   local args = vim.list_slice(file.interpreter)
   -- `--ignore-lua`, because the project's `.busted` may switch to another
   -- interpreter. `--verbose` adds tracebacks, which name the line of the test

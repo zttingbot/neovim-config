@@ -2,7 +2,7 @@
 ---
 ---`lua/plugins/debug/delve.lua` starts Delve for these.
 
-local target = require("lang.go.target")
+local target = require("langs.providers.go.target")
 
 local M = {}
 

@@ -1,6 +1,6 @@
 ---What a Python command acts on: the file, project or test at the cursor.
 
-local interpreter = require("lang.python.interpreter")
+local interpreter = require("langs.providers.python.interpreter")
 
 local M = {}
 
@@ -20,7 +20,7 @@ local PYTEST_SECTIONS = {
   ["setup.cfg"] = "^%[tool:pytest%]",
 }
 
----@class user.python.File: user.lang.Target
+---@class user.python.File: user.langs.Target
 ---@field arg string path from `cwd`
 ---@field cwd string the project's folder, or the file's own outside a project
 ---@field python string
@@ -118,7 +118,7 @@ local function current_test(file)
 end
 
 ---Find what a command acts on. Warns when there is nothing.
----@param scope user.lang.Scope
+---@param scope user.langs.Scope
 ---@return user.python.File?
 function M.find(scope)
   local file = current_file()

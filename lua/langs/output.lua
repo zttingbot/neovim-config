@@ -8,7 +8,7 @@ local M = {}
 ---Output lines to keep for `on_exit`. A server can run for days.
 local MAX_LINES = 10000
 
----@class user.lang.RunOpts
+---@class user.langs.RunOpts
 ---@field cwd string
 ---@field env? table<string, string> added to Neovim's environment
 ---@field on_start? fun() called when the previous command has stopped
@@ -47,7 +47,7 @@ end
 
 ---@param output { job?: integer, start_next?: fun() }
 ---@param args string[]
----@param opts user.lang.RunOpts
+---@param opts user.langs.RunOpts
 ---@param on_exit fun(code: integer, lines: string[])
 local function start(output, args, opts, on_exit)
   if opts.on_start then
@@ -85,9 +85,9 @@ local function start(output, args, opts, on_exit)
 end
 
 ---Run a command, after stopping the language's one that still runs.
----@param language user.lang.Language
+---@param language user.langs.Language
 ---@param args string[]
----@param opts user.lang.RunOpts
+---@param opts user.langs.RunOpts
 ---@param on_exit fun(code: integer, lines: string[]) not called if another command replaces this one
 function M.run(language, args, opts, on_exit)
   local output = outputs[language.name]
@@ -104,7 +104,7 @@ function M.run(language, args, opts, on_exit)
 end
 
 ---Show or hide a language's output. Hiding it doesn't stop the program.
----@param language user.lang.Language
+---@param language user.langs.Language
 function M.toggle(language)
   local buf = outputs[language.name].buf
   if not buf or not vim.api.nvim_buf_is_valid(buf) then

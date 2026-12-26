@@ -1,6 +1,6 @@
 ---Fills the quickfix list with the places a failed command names.
 ---
----`lua/lang/<language>/errors.lua` finds the place in a line of output. Its
+---`lua/langs/providers/<language>/errors.lua` finds the place in a line of output. Its
 ---text must be exactly "called from here" when the line has no message of its
 ---own, because such an entry is left out when it repeats the place before it.
 
@@ -13,7 +13,7 @@ local list_ids = {}
 ---Show the places these lines name, replacing those of the language's last
 ---command. Other lists, such as another language's or grep results, are kept:
 ---`:colder` returns to them.
----@param language user.lang.Language
+---@param language user.langs.Language
 ---@param lines string[] empty to only clear the last command's places
 ---@param cwd string
 ---@param title string

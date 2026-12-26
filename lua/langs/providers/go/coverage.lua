@@ -1,8 +1,8 @@
 ---Reads the coverage profile that Go tests write.
 ---
----`lua/lang/runner/coverage.lua` marks the lines.
+---`lua/langs/coverage.lua` marks the lines.
 
----@type user.lang.Coverage
+---@type user.langs.Coverage
 local M = {}
 
 local profile = vim.fs.joinpath(vim.fn.stdpath("run"), ("go-cover-%d.out"):format(vim.fn.getpid()))
@@ -27,7 +27,7 @@ local function module_name(root)
 end
 
 ---Leave out the blank lines and comments that the measured ranges also hold.
----@param result user.lang.CoveredLines
+---@param result user.langs.CoveredLines
 local function drop_lines_without_code(result)
   for path, lines in pairs(result) do
     local source = vim.fn.filereadable(path) == 1 and vim.fn.readfile(path) or {}
@@ -43,7 +43,7 @@ end
 ---`example.com/app/user/user.go:12.20,14.3 2 0`: a range, its number of
 ---statements and how often it ran.
 ---@param pkg user.go.Package
----@return user.lang.CoveredLines
+---@return user.langs.CoveredLines
 local function read_profile(pkg)
   local prefix = pkg.in_module and (module_name(pkg.cwd) or "") .. "/"
   local result = {}
@@ -72,7 +72,7 @@ end
 
 ---Lines in the profile a test run just wrote.
 ---@param pkg user.go.Package the tested package, or one in the tested module
----@return user.lang.CoveredLines?
+---@return user.langs.CoveredLines?
 function M.read(pkg)
   -- A run that doesn't compile writes none.
   if vim.fn.filereadable(profile) == 0 then

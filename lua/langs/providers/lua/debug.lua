@@ -1,9 +1,9 @@
 ---What to debug in Lua: the current file or the test at the cursor.
 ---
 ---`lua/plugins/debug/local-lua-debugger.lua` starts the debugger for these, and
----`lua/lang/lua/scripts/run_debugged.lua` runs the code in it.
+---`lua/langs/providers/lua/scripts/run_debugged.lua` runs the code in it.
 
-local target = require("lang.lua.target")
+local target = require("langs.providers.lua.target")
 
 local M = {}
 
@@ -19,7 +19,7 @@ end
 ---@param name string
 ---@return dap.Configuration
 local function configuration(file, args, name)
-  local launcher = vim.api.nvim_get_runtime_file("lua/lang/lua/scripts/run_debugged.lua", false)[1]
+  local launcher = vim.api.nvim_get_runtime_file("lua/langs/providers/lua/scripts/run_debugged.lua", false)[1]
   args = vim.list_slice(args)
   table.insert(args, #file.interpreter + 1, launcher)
   return {

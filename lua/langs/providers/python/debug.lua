@@ -2,8 +2,8 @@
 ---
 ---`lua/plugins/debug/nvim-dap-python.lua` starts debugpy for these.
 
-local interpreter = require("lang.python.interpreter")
-local target = require("lang.python.target")
+local interpreter = require("langs.providers.python.interpreter")
+local target = require("langs.providers.python.target")
 
 local M = {}
 

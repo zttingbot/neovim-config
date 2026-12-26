@@ -1,16 +1,16 @@
 ---Keys that build, run, test and debug code, the same in every language.
 ---
----`lua/lang/init.lua` maps them, and those that only one language has, which are
----in `lua/lang/<language>/init.lua`.
+---`lua/langs/init.lua` maps them, and those that only one language has, which are
+---in `lua/langs/providers/<language>/init.lua`.
 
-local actions = require("lang.actions")
-local command = require("lang.runner.command")
-local coverage = require("lang.runner.coverage")
-local output = require("lang.runner.output")
+local actions = require("langs.actions")
+local command = require("langs.command")
+local coverage = require("langs.coverage")
+local output = require("langs.output")
 
 ---A language gets the keys whose `needs` and `scope` it has. In `desc`, its name
 ---and its word for the scope are filled in.
----@type user.lang.Key[]
+---@type user.langs.Key[]
 return {
   { "<localleader>b", actions.build, needs = "build", scope = "unit", desc = "Build %s %s" },
   { "<localleader>B", actions.build, needs = "build", scope = "project", desc = "Build %s %s" },

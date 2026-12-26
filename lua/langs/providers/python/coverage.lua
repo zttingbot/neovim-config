@@ -1,8 +1,8 @@
 ---Reads the coverage report that pytest-cov writes.
 ---
----`lua/lang/runner/coverage.lua` marks the lines.
+---`lua/langs/coverage.lua` marks the lines.
 
----@type user.lang.Coverage
+---@type user.langs.Coverage
 local M = {}
 
 local base = vim.fs.joinpath(vim.fn.stdpath("run"), ("python-cover-%d"):format(vim.fn.getpid()))
@@ -23,7 +23,7 @@ end
 
 ---Lines in the report a test run just wrote.
 ---@param file user.python.File
----@return user.lang.CoveredLines?
+---@return user.langs.CoveredLines?
 function M.read(file)
   -- A run that finds no tests may write none.
   local text = vim.fn.filereadable(report) == 1 and table.concat(vim.fn.readfile(report), "\n")

@@ -9,9 +9,9 @@ local M = {}
 local namespace = vim.api.nvim_create_namespace("user_coverage")
 
 ---Whether each measured line ran, by path and line number.
----@alias user.lang.CoveredLines table<string, table<integer, boolean>>
+---@alias user.langs.CoveredLines table<string, table<integer, boolean>>
 
----@type user.lang.CoveredLines
+---@type user.langs.CoveredLines
 local measured = {}
 ---@type { sec: integer, nsec: integer }
 local measured_at = { sec = 0, nsec = 0 }
@@ -91,7 +91,7 @@ local function mark_loaded_buffers()
 end
 
 ---Mark the lines a test run just measured, replacing those of the last one.
----@param lines user.lang.CoveredLines
+---@param lines user.langs.CoveredLines
 ---@param started { sec: integer, nsec: integer } when the run started
 function M.show(lines, started)
   measured, measured_at = lines, started

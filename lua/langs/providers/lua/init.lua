@@ -1,18 +1,18 @@
 ---Lua: what to run, test and debug. Only debugging needs a plugin.
 ---
----`lua/lang/init.lua` explains the fields and maps the keys. Each other file in
+---`lua/langs/init.lua` explains the fields and maps the keys. Each other file in
 ---this folder does one part of the work. Those in `scripts/` aren't modules to
 ---load: the Lua that runs the project's code reads them, not this Neovim.
 ---
 ---Commands run from the project's folder, whatever Neovim's current directory
----is. `lua/lang/lua/interpreter.lua` finds what runs them, and explains which
+---is. `lua/langs/providers/lua/interpreter.lua` finds what runs them, and explains which
 ---projects are supported and what they must have installed.
 ---@see https://lunarmodules.github.io/busted/
 
-local errors = require("lang.lua.errors")
-local target = require("lang.lua.target")
+local errors = require("langs.providers.lua.errors")
+local target = require("langs.providers.lua.target")
 
----@type user.lang.Language
+---@type user.langs.Language
 return {
   name = "Lua",
   filetypes = target.filetypes,
@@ -20,8 +20,8 @@ return {
   target = target.find,
   parse_line = errors.parse_line,
   explain = errors.explain,
-  coverage = require("lang.lua.coverage"),
-  debug = require("lang.lua.debug").test,
+  coverage = require("langs.providers.lua.coverage"),
+  debug = require("langs.providers.lua.debug").test,
 
   ---@param file user.lua.File
   run = function(file)

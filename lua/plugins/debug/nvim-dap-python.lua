@@ -1,18 +1,18 @@
 ---nvim-dap-python: debug Python files and modules with debugpy.
 ---
 ---debugpy runs from mason's own copy but starts the script with the project's
----interpreter, which `lua/lang/python/interpreter.lua` finds, so projects don't
+---interpreter, which `lua/langs/providers/python/interpreter.lua` finds, so projects don't
 ---need it installed. A `.env` file in the current directory is loaded into the
----script's environment. `lua/lang/python/debug.lua` decides what to debug, and
+---script's environment. `lua/langs/providers/python/debug.lua` decides what to debug, and
 ---`<localleader>d` debugs the test at the cursor.
 ---`:nmap <leader>d` lists the debug keys.
 ---@see https://github.com/mfussenegger/nvim-dap-python
 ---@see :help dap-python
 
-local files = require("lang.runner.files")
-local interpreter = require("lang.python.interpreter")
-local python_debug = require("lang.python.debug")
-local target = require("lang.python.target")
+local files = require("langs.files")
+local interpreter = require("langs.providers.python.interpreter")
+local python_debug = require("langs.providers.python.debug")
+local target = require("langs.providers.python.target")
 
 ---@type LazyKeysSpec[]
 local KEYS = {

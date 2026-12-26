@@ -1,11 +1,11 @@
 ---What the keys in `lua/keymaps/lang.lua` do with a language and its target.
 ---A language's own keys use `start()`.
 ---
----`lua/lang/init.lua` explains the fields of a language, finds the target and
+---`lua/langs/init.lua` explains the fields of a language, finds the target and
 ---only maps the keys whose fields the language has.
 
-local command = require("lang.runner.command")
-local coverage = require("lang.runner.coverage")
+local command = require("langs.command")
+local coverage = require("langs.coverage")
 
 local M = {}
 
@@ -13,8 +13,8 @@ local M = {}
 ---@type table<string, string>
 local last_arguments = {}
 
----@param language user.lang.Language
----@param target user.lang.Target
+---@param language user.langs.Language
+---@param target user.langs.Target
 ---@param args string[]
 ---@param title? string
 ---@param extra? table more fields of the command
@@ -28,21 +28,21 @@ function M.start(language, target, args, title, extra)
   }, extra or {}))
 end
 
----@param language user.lang.Language
----@param target user.lang.Target
+---@param language user.langs.Language
+---@param target user.langs.Target
 function M.build(language, target)
   M.start(language, target, language.build(target))
 end
 
----@param language user.lang.Language
----@param target user.lang.Target
+---@param language user.langs.Language
+---@param target user.langs.Target
 function M.run(language, target)
   M.start(language, target, language.run(target))
 end
 
 ---Asks for arguments, written as in a shell.
----@param language user.lang.Language
----@param target user.lang.Target
+---@param language user.langs.Language
+---@param target user.langs.Target
 function M.run_with_arguments(language, target)
   local default = last_arguments[language.name]
   vim.ui.input({ prompt = "Arguments: ", default = default }, function(input)
@@ -57,15 +57,15 @@ function M.run_with_arguments(language, target)
   end)
 end
 
----@param language user.lang.Language
----@param target user.lang.Target
+---@param language user.langs.Language
+---@param target user.langs.Target
 function M.test(language, target)
   M.start(language, target, language.test(target, {}))
 end
 
 ---Runs the same tests as `test`, then marks the lines they ran and missed.
----@param language user.lang.Language
----@param target user.lang.Target
+---@param language user.langs.Language
+---@param target user.langs.Target
 function M.cover(language, target)
   local args, title = language.test(target, language.coverage.args)
   M.start(language, target, args, title, {
@@ -83,8 +83,8 @@ function M.cover(language, target)
   })
 end
 
----@param language user.lang.Language
----@param target user.lang.Target
+---@param language user.langs.Language
+---@param target user.langs.Target
 function M.debug(language, target)
   language.debug(target)
 end

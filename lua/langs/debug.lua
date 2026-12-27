@@ -1,7 +1,13 @@
 ---Debugs what a language says, with nvim-dap.
 ---
----The specs in `lua/plugins/debug/` add each language's debugger to nvim-dap,
----and use these functions for that.
+---The work is split the same way in every language:
+---
+---  - The language decides what to debug, so that debugging and testing agree
+---    on the test at the cursor, the project's folder and the interpreter.
+---    Plugins for one language can often find the test too; that isn't used.
+---  - The specs in `lua/plugins/debug/` add its debugger to nvim-dap, with
+---    these functions.
+---  - nvim-dap does the debugging: breakpoints, stepping and its windows.
 
 local context = require("langs.context")
 local files = require("langs.files")

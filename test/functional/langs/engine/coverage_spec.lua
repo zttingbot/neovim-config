@@ -1,4 +1,5 @@
----Removing a file's coverage marks when they may be on the wrong lines.
+---Measuring coverage, and removing a file's marks when they may be on the wrong
+---lines.
 
 local t = require("test.testutil")
 local n = require("test.functional.testnvim")()
@@ -64,5 +65,42 @@ t.describe("language coverage", function()
       t.eq(reload, n.fn.getline(1))
       t.eq({}, lang.marked_lines(false))
     end
+  end)
+
+  t.it("adds its environment to that of the tests", function()
+    config.open_project({ { "a.txt", "one" } })
+    n.exec_lua(function()
+      require("langs").attach({
+        name = "Text",
+        filetypes = { "text" },
+        scopes = { unit = "file" },
+        target = function(context)
+          return { path = context.path, cwd = "/" }
+        end,
+        parse_line = function() end,
+        test_tools = {
+          {
+            name = "sh",
+            root = vim.fs.dirname,
+            test = function()
+              return {
+                args = { "sh", "-c", 'echo "$FROM_TEST, $FROM_COVERAGE, $FROM_BOTH"' },
+                cwd = "/",
+                env = { FROM_TEST = "test", FROM_BOTH = "test" },
+              }
+            end,
+            coverage = {
+              args = function() end,
+              env = function()
+                return { FROM_COVERAGE = "coverage", FROM_BOTH = "coverage" }
+              end,
+              read = function() end,
+            },
+          },
+        },
+      })
+    end)
+    n.feed([[\cp]])
+    lang.expect_output("test, coverage, coverage")
   end)
 end)

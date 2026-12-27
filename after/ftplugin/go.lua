@@ -3,4 +3,4 @@
 ---`:nmap <localleader>` lists them. `lua/langs/init.lua` explains why this is
 ---in `after/`.
 
-require("langs").attach(require("langs.languages.go"))
+require("langs").attach(require("langs.config.go"))

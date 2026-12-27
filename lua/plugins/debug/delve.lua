@@ -6,7 +6,7 @@
 ---@see https://github.com/go-delve/delve/tree/master/Documentation/api/dap
 
 local debugger = require("langs").debug
-local go = require("langs.languages.go")
+local go = require("langs.config.go")
 
 ---@param config dap.Configuration
 ---@param on_config fun(config: dap.Configuration)

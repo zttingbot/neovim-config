@@ -12,7 +12,7 @@
 local adapter = require("langs.adapters.python")
 local debugger = require("langs").debug
 local interpreter = require("langs.adapters.python.interpreter")
-local python = require("langs.languages.python")
+local python = require("langs.config.python")
 
 ---Offered again at the prompt.
 ---@type string?

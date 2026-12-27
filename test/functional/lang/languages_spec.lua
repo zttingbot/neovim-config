@@ -1,4 +1,4 @@
----Rules that every language in `lua/langs/languages/` and its adapter follow,
+---Rules that every language in `lua/langs/config/` and its adapter follow,
 ---so that the same file and cursor always give the same command. A new language
 ---only needs a sample here, whatever it can do.
 
@@ -40,7 +40,7 @@ local SAMPLES = {
 local function languages()
   return vim.tbl_map(function(name)
     return (name:gsub("%.lua$", ""))
-  end, vim.fn.readdir("lua/langs/languages"))
+  end, vim.fn.readdir("lua/langs/config"))
 end
 
 ---Modules that the Lua files in a folder load.
@@ -64,9 +64,9 @@ end
 ---@return boolean
 local function crosses_a_boundary(entry)
   local file, module = entry:match("^(.-): (.*)$")
-  local language = file:match("^adapters/(%w+)/") or file:match("^languages/(%w+)%.lua$")
+  local language = file:match("^adapters/(%w+)/") or file:match("^config/(%w+)%.lua$")
   if not language then
-    return module:find("^langs%.adapters") ~= nil or module:find("^langs%.languages") ~= nil
+    return module:find("^langs%.adapters") ~= nil or module:find("^langs%.config") ~= nil
   elseif file:find("/scripts/", 1, true) then
     -- These run outside this Neovim, with modules of their own.
     return false
@@ -86,7 +86,7 @@ t.describe("languages", function()
 
       t.it("defines only fields that the engine knows", function()
         local types = n.exec_lua(function(language_name)
-          return vim.tbl_map(type, require("langs.languages." .. language_name))
+          return vim.tbl_map(type, require("langs.config." .. language_name))
         end, name)
         for field, kind in pairs(types) do
           t.eq(FIELDS[field], kind, field)
@@ -98,7 +98,7 @@ t.describe("languages", function()
 
       t.it("gives the same commands every time, and changes nothing", function()
         local parser = n.exec_lua(function(language_name)
-          return require("langs.languages." .. language_name).parser
+          return require("langs.config." .. language_name).parser
         end, name)
         if parser then
           config.need_parsers(parser)
@@ -108,7 +108,7 @@ t.describe("languages", function()
         n.command("normal! $")
         local result = n.exec_lua(function(language_name)
           local resolver = require("langs.engine.resolver")
-          local language = require("langs.languages." .. language_name)
+          local language = require("langs.config." .. language_name)
 
           ---What a language must leave alone.
           local function state()

@@ -5,7 +5,7 @@
 ---Add a field to `user.langs.Language` only when the engine has to use it. What
 ---only one language can do goes in its own `keys`.
 
--- What a language defines, in `lua/langs/languages/`.
+-- What a language defines, in `lua/langs/config/`.
 
 ---@class user.langs.Language
 ---@field name string

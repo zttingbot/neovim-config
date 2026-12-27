@@ -9,7 +9,7 @@
 ---@see https://github.com/tomblind/local-lua-debugger-vscode
 
 local debugger = require("langs").debug
-local lua = require("langs.languages.lua")
+local lua = require("langs.config.lua")
 
 ---@param callback fun(adapter: dap.Adapter)
 local function start_debugger(callback)

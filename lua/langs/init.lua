@@ -6,7 +6,7 @@
 ---What to edit:
 ---
 ---  - `lua/langs/keymaps.lua` for the keys.
----  - `lua/langs/languages/` for what each language runs: its test tools,
+---  - `lua/langs/config/` for what each language runs: its test tools,
 ---    development servers and own keys.
 ---
 ---The rest makes it work and rarely changes. `lua/langs/engine/` does the same
@@ -26,7 +26,7 @@
 ---
 ---To add a language:
 ---
----  - `lua/langs/languages/<language>.lua` returns its table. Only the fields
+---  - `lua/langs/config/<language>.lua` returns its table. Only the fields
 ---    of `user.langs.Language` without a `?` are required.
 ---  - `lua/langs/adapters/<language>/` has the functions it needs. When its
 ---    projects use different test tools, each has a file in

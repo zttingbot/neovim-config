@@ -1,7 +1,7 @@
 ---Keys that build, run, serve, test and debug code, the same in every language.
 ---
 ---`lua/langs/init.lua` maps them, and those that only one language has, which
----are in `lua/langs/languages/`. `lua/langs/engine/actions.lua` has the
+---are in `lua/langs/config/`. `lua/langs/engine/actions.lua` has the
 ---function each one names.
 
 ---A language gets the keys whose `needs` and `scope` it has. In `desc`, its

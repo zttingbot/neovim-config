@@ -1,4 +1,4 @@
----The parts that `lua/langs/languages/python.lua` puts together: what a command
+---The parts that `lua/langs/config/python.lua` puts together: what a command
 ---acts on, how to run it and what to debug.
 ---
 ---Commands run from the project's folder, whatever Neovim's current directory

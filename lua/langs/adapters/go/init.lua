@@ -1,4 +1,4 @@
----The parts that `lua/langs/languages/go.lua` puts together: what a command
+---The parts that `lua/langs/config/go.lua` puts together: what a command
 ---acts on, how to build and run it, and what to debug.
 ---
 ---Commands run from the folder of the nearest `go.mod`, so Go finds the module,

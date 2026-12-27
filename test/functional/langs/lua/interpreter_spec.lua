@@ -38,6 +38,47 @@ t.describe("Lua interpreter", function()
     end
   end)
 
+  t.it("isn't Neovim because of a local variable named `vim`", function()
+    for _, code in ipairs({
+      'local vim = { name = "x" }\nprint(vim.name)',
+      "local vim <const>, b = {}, 1\nif b then print(vim.name) end",
+      "local vim\nvim = {}\nprint(vim.name)",
+      "local editors = {}\nlocal vim = editors.vim\nprint(vim.name)",
+      "local vim = {}\nlocal editor = vim\ndo local vim = vim; print(vim.name) end",
+      "local function f(vim) return vim.name end",
+      "local f = function(a, vim) return function() return vim.name end end",
+      "for vim = 1, 2 do print(vim.name) end",
+      "for _, vim in ipairs({}) do print(vim.name) end",
+      "repeat local vim = {} until vim.name",
+      "local vim = ({})\nprint(vim.name)",
+      "local vim = assert({})\nprint(vim.name)",
+      "local vim = {}\ndo local vim = assert((vim)); print(vim.name) end",
+      "local vim = type(vim)\nprint(vim.name)",
+      "local function vim() return vim.name end",
+    }) do
+      t.eq({ "lua" }, find_in_project({ { "main.lua", code } }), code)
+    end
+  end)
+
+  t.it("is Neovim when `vim` is only local elsewhere, or a copy of the global", function()
+    for _, code in ipairs({
+      "do local vim = {} end\nprint(vim.name)",
+      "print(vim.name)\nlocal vim = {}",
+      "local vim = { name = vim.name }",
+      "local function f(vim) end\nprint(vim.name)",
+      "for _, vim in ipairs(vim.name) do end",
+      "for vim = 1, vim.name do end",
+      "local vim = vim\nprint(vim.name)",
+      "local vim = _G.vim\nprint(vim.name)",
+      'local vim = vim or require("compat")\nprint(vim.name)',
+      "local vim = (vim)\nprint(vim.name)",
+      "local vim = assert(vim)\nprint(vim.name)",
+      'local vim = (assert(_G.vim or nil, "needs Neovim"))\nprint(vim.name)',
+    }) do
+      t.eq({ "nvim", "-l" }, find_in_project({ { "main.lua", code } }), code)
+    end
+  end)
+
   t.it("is the project's own `lua` when it has one", function()
     local dir = config.open_project({ { "src/main.lua", 'print("hi")' }, { "lua", "#!/bin/sh" } })
     t.eq(1, n.fn.setfperm(dir .. "/lua", "rwxr-xr-x"))

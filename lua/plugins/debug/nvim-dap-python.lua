@@ -1,18 +1,18 @@
 ---nvim-dap-python: debug Python files and modules with debugpy.
 ---
 ---debugpy runs from mason's own copy but starts the script with the project's
----interpreter, which `lua/langs/providers/python/interpreter.lua` finds, so
+---interpreter, which `lua/langs/adapters/python/interpreter.lua` finds, so
 ---projects don't need it installed. A `.env` file in the current directory is
----loaded into the script's environment. `lua/langs/providers/python/debug.lua`
+---loaded into the script's environment. `lua/langs/adapters/python/init.lua`
 ---decides what to debug, and `<localleader>d` debugs the test at the cursor.
 ---`:nmap <leader>d` lists the debug keys.
 ---@see https://github.com/mfussenegger/nvim-dap-python
 ---@see :help dap-python
 
-local debugger = require("langs.debug")
-local interpreter = require("langs.providers.python.interpreter")
-local python = require("langs.providers.python")
-local python_debug = require("langs.providers.python.debug")
+local adapter = require("langs.adapters.python")
+local debugger = require("langs").debug
+local interpreter = require("langs.adapters.python.interpreter")
+local python = require("langs.languages.python")
 
 ---Offered again at the prompt.
 ---@type string?
@@ -27,7 +27,7 @@ local function debug_module(extra)
       return
     end
     last_module = module
-    local settings = vim.tbl_extend("force", python_debug.module(module), extra or {})
+    local settings = vim.tbl_extend("force", adapter.debug_module(module), extra or {})
     debugger.start(python, "Module " .. module, settings)
   end)
 end

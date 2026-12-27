@@ -1,13 +1,12 @@
 ---Delve: debug Go packages and tests.
 ---
 ---Adds Go to nvim-dap without a plugin of its own. nvim-dap-go finds neither
----the module nor the test as reliably as `lua/langs/providers/go/target.lua`,
----which the other Go commands use too. `<localleader>d` debugs the test at the
----cursor.
+---the module nor the test as reliably as `lua/langs/adapters/go/`, which the
+---other Go commands use too. `<localleader>d` debugs the test at the cursor.
 ---@see https://github.com/go-delve/delve/tree/master/Documentation/api/dap
 
-local debugger = require("langs.debug")
-local go = require("langs.providers.go")
+local debugger = require("langs").debug
+local go = require("langs.languages.go")
 
 ---@param config dap.Configuration
 ---@param on_config fun(config: dap.Configuration)

@@ -1,4 +1,4 @@
----What the keys in `lua/keymaps/lang.lua` do with a language and its target.
+---What the keys in `lua/langs/keymaps.lua` do with a language and its target.
 ---
 ---`lua/langs/init.lua` explains the fields of a language, finds the target and
 ---only maps the keys whose fields the language has.

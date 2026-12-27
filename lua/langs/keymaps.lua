@@ -4,8 +4,8 @@
 ---are in `lua/langs/providers/<language>/init.lua`. `lua/langs/actions.lua` has
 ---the function each one names.
 
----A language gets the keys whose `needs` and `scope` it has. In `desc`, its name
----and its word for the scope are filled in.
+---A language gets the keys whose `needs` and `scope` it has. In `desc`, its
+---name and its word for the scope are filled in.
 ---@type user.langs.Key[]
 return {
   { "<localleader>b", "build", needs = "build", scope = "unit", desc = "Build %s %s" },

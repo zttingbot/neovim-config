@@ -1,7 +1,7 @@
 ---Language commands: what a language defines, and the keys it gets for that.
 ---
 ---Each language is a table in `lua/langs/providers/<language>/init.lua` that
----says what to run. `attach()` maps the keys in `lua/keymaps/lang.lua` for
+---says what to run. `attach()` maps the keys in `lua/langs/keymaps.lua` for
 ---everything the language can do, so the same key does the same job in all of
 ---them. The other files in this folder are the engine that does the work.
 ---
@@ -19,7 +19,7 @@
 ---filetype files run later than `ftplugin/` here and would overwrite
 ---`b:undo_ftplugin`.
 
-local KEYS = require("keymaps.lang")
+local KEYS = require("langs.keymaps")
 local actions = require("langs.actions")
 local context = require("langs.context")
 

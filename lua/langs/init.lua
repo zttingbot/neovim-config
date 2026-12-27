@@ -39,7 +39,7 @@
 ---  - `lua/core/tools.lua` installs its language server, formatter and
 ---    debugger. `lua/plugins/coding/conform.lua` chooses the formatter.
 ---  - `lua/plugins/debug/` adds its debugger to nvim-dap, with `debug` below.
----  - `test/functional/lang/languages_spec.lua` needs a sample of its code, and
+---  - `test/functional/langs/config_spec.lua` needs a sample of its code, and
 ---    then checks the rules above.
 
 local KEYS = require("langs.keymaps")

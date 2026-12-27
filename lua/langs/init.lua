@@ -1,48 +1,20 @@
----Language commands: keys that build, run, serve, test and debug the current
----file. The rest of the config only uses what this file returns and the
----languages themselves, except `lua/plugins/debug/nvim-dap-python.lua`, which
----also needs the Python adapter to debug modules and find the interpreter.
+---Language commands: the same keys build, run, serve, test and debug the
+---current file in every language, with the project's own tools.
 ---
----What to edit:
+---Languages differ in what they run, not in what happens around it: saving,
+---showing the output, listing the errors. So that part exists once, in
+---`lua/langs/engine/`, and knows no language. `lua/langs/config/` says what
+---each language runs, apart from `lua/langs/adapters/`, which has the details
+---of how, because the first is what changes often.
 ---
----  - `lua/langs/keymaps.lua` for the keys.
----  - `lua/langs/config/` for what each language runs: its test tools,
----    development servers and own keys.
+---An adapter only returns values: it may read files, but it never saves, asks,
+---warns or starts anything. So the same file and cursor always give the same
+---command.
 ---
----The rest makes it work and rarely changes. `lua/langs/engine/` does the same
----for every language, and `lua/langs/adapters/` knows the details of each one,
----such as how to find a test in its code. When a key is pressed, in `engine/`:
----
----  1. `resolver.lua` finds what it acts on, such as the test at the cursor,
----     and which of the language's tools fit the project.
----  2. `actions.lua` does what the key says, with the command that the language
----     gives for that.
----  3. `runner.lua` saves, runs the command and reports the result. To debug,
----     `debug.lua` saves and starts nvim-dap instead.
----
----The engine knows no language, and an adapter only returns values: it may read
----files, but it never saves, asks, warns or starts anything. So its answers
----depend only on what it is given.
----
----To add a language:
----
----  - `lua/langs/config/<language>.lua` returns its table. Only the fields
----    of `user.langs.Language` without a `?` are required.
----  - `lua/langs/adapters/<language>/` has the functions it needs. When its
----    projects use different test tools, each has a file in
----    `lua/langs/adapters/<language>/test/`.
----  - `after/ftplugin/<filetype>.lua` attaches the keys. It is in `after/`
----    because Neovim's own filetype files run later than `ftplugin/` here and
----    would overwrite `b:undo_ftplugin`.
----  - `lua/plugins/treesitter/nvim-treesitter.lua` installs its parser, which
----    finds the test at the cursor.
----  - `lua/core/tools.lua` installs its language server, formatter and
----    debugger. `lua/plugins/coding/conform.lua` chooses the formatter.
----  - `lua/plugins/debug/` adds its debugger to nvim-dap, with `debug` below.
----  - `test/functional/langs/config_spec.lua` needs a sample of its code, and
----    then checks the rules above.
+---The keys are attached from `after/ftplugin/` because Neovim's own filetype
+---files run later than `ftplugin/` here and would overwrite `b:undo_ftplugin`.
 
-local KEYS = require("langs.keymaps")
+local keymaps = require("langs.keymaps")
 local actions = require("langs.engine.actions")
 local resolver = require("langs.engine.resolver")
 
@@ -90,7 +62,7 @@ end
 ---Map the keys for everything a language can do, in the current buffer.
 ---@param language user.langs.Language
 function M.attach(language)
-  for _, key in ipairs(KEYS) do
+  for _, key in ipairs(keymaps) do
     local action = actions[key[2]]
     if has(language, key.needs) and key.scope then
       map_scoped(language, key, function(target)

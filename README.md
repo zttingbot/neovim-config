@@ -60,6 +60,18 @@ Lua is 5.4 because the debugger doesn't support 5.5 yet. Language servers, forma
 - `:Lazy update` updates plugins and writes the new commits to `lazy-lock.json`. Commit that file to pin the same versions on every machine.
 - `:MasonToolsUpdate` updates language servers, formatters, linters and debuggers.
 
+## Add a language
+
+Every language has the same keys. Adding one means saying what they run; `lua/langs/init.lua` explains the design, and `lua/langs/types.lua` every field and function. Go is the simplest example to follow.
+
+1. **Tools:** add the parser to `lua/core/parsers.lua`, and the language server, formatter, linter and debugger to `lua/core/tools.lua`. Choose the formatter in `lua/plugins/coding/conform.lua`, and override server settings in `after/lsp/<server>.lua`.
+2. **Adapter:** in `lua/langs/adapters/<language>/`, write the functions that find what a command acts on, build the commands and read their output. They only return values, and never save, ask or start anything.
+3. **Config:** in `lua/langs/config/<language>.lua`, put those functions together as a `user.langs.Language`. Only `name`, `filetypes`, `scopes`, `target` and `parse_line` are required. A key appears when the language has what it needs.
+4. **Keys:** attach them in `after/ftplugin/<filetype>.lua` with `require("langs").attach(require("langs.config.<language>"))`.
+5. **Debugger:** add a file to `lua/plugins/debug/` that registers it with nvim-dap.
+6. **Tests:** add specs in `test/functional/langs/<language>/`, and the language to `test/functional/langs/config_spec.lua`.
+7. **Runtime:** add it to the `mise use` command above for users, and to `mise.ci.toml` for CI, where a skipped test counts as a failure.
+
 ## Test
 
 `make test` runs every test, and `make test TEST_FILE=test/functional/langs/<language>` only those for one language. The first run downloads Neovim's test framework and any packages the language tests need. Tests whose tools aren't installed are skipped. The Lua tests also need [LuaRocks](https://luarocks.org), which mise installs with Lua.

@@ -50,20 +50,20 @@ t.describe("language engine", function()
   t.it("maps only what a language can do, and runs it", function()
     config.open_project({ { "a.txt", "" } })
     n.exec_lua(function()
-      require("lang").attach({
+      require("langs").attach({
         name = "Text",
         filetypes = { "text" },
         scopes = { unit = "file" },
-        target = function(scope)
-          return scope == "unit" and { cwd = "/" } or nil
+        target = function(context)
+          return context.scope == "unit" and { cwd = "/" } or nil
         end,
         parse_line = function() end,
         run = function()
-          return { "echo", "ran", "it's" }
+          return { args = { "echo", "ran", "it's" }, cwd = "/" }
         end,
         -- There is no word for the scopes of the other test keys.
         test = function()
-          return { "true" }
+          return { args = { "true" }, cwd = "/" }
         end,
       })
     end)
@@ -83,7 +83,7 @@ t.describe("language engine", function()
     local dir = config.open_project({ { "a.txt", "" }, { "b.txt", "" } })
     local function attach(name)
       n.exec_lua(function(language_name)
-        require("lang").attach({
+        require("langs").attach({
           name = language_name,
           filetypes = { "text" },
           scopes = { unit = "file" },
@@ -92,7 +92,7 @@ t.describe("language engine", function()
           end,
           parse_line = function() end,
           run = function()
-            return { "sh", "-c", "echo from " .. language_name .. "; sleep 60" }
+            return { args = { "sh", "-c", "echo from " .. language_name .. "; sleep 60" }, cwd = "/" }
           end,
         })
       end, name)
@@ -131,7 +131,7 @@ t.describe("language engine", function()
     ---Run a command in the current buffer and wait until its result is handled.
     local function run(name, code)
       n.exec_lua(function(language_name, exit_code)
-        require("lang").attach({
+        require("langs").attach({
           name = language_name,
           filetypes = { "text" },
           scopes = { unit = "file" },
@@ -142,7 +142,8 @@ t.describe("language engine", function()
             return line:find("broken") and { filename = vim.api.nvim_buf_get_name(0), lnum = 1, text = line } or nil
           end,
           run = function()
-            return { "sh", "-c", ("echo %s broken; exit %d"):format(language_name, exit_code) }
+            local script = ("echo %s broken; exit %d"):format(language_name, exit_code)
+            return { args = { "sh", "-c", script }, cwd = "/" }
           end,
         })
         vim.api.nvim_feedkeys(vim.keycode([[\r]]), "x", false)

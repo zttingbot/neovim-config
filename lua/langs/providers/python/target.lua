@@ -4,8 +4,8 @@ local interpreter = require("langs.providers.python.interpreter")
 
 local M = {}
 
----Files pytest reads its settings from, and the section they must have for that.
----Without it they may only configure another tool, such as Flake8.
+---Files pytest reads its settings from, and the section they must have for
+---that. Without it they may only configure another tool, such as Flake8.
 ---@type table<string, string>
 local PYTEST_SECTIONS = {
   ["pytest.toml"] = "",

@@ -1,8 +1,8 @@
 ---Lua: what to run, test and debug. Only debugging needs a plugin.
 ---
----`lua/langs/init.lua` explains the fields and maps the keys. Each other file in
----this folder does one part of the work. Those in `scripts/` aren't modules to
----load: the Lua that runs the project's code reads them, not this Neovim.
+---`lua/langs/init.lua` explains the fields and maps the keys. Each other file
+---in this folder does one part of the work. Those in `scripts/` aren't modules
+---to load: the Lua that runs the project's code reads them, not this Neovim.
 ---
 ---Commands run from the project's folder, whatever Neovim's current directory
 ---is. `lua/langs/providers/lua/interpreter.lua` finds what runs them, and

@@ -1,7 +1,7 @@
 ---Python: what to run, test and debug. Only debugging needs a plugin.
 ---
----`lua/langs/init.lua` explains the fields and maps the keys. Each other file in
----this folder does one part of the work.
+---`lua/langs/init.lua` explains the fields and maps the keys. Each other file
+---in this folder does one part of the work.
 ---
 ---Commands run from the project's folder, whatever Neovim's current directory
 ---is, with the interpreter that `lua/langs/providers/python/interpreter.lua`

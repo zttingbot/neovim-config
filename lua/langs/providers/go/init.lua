@@ -1,7 +1,7 @@
 ---Go: what to build, run, test and debug. Only debugging needs a plugin.
 ---
----`lua/langs/init.lua` explains the fields and maps the keys. Each other file in
----this folder does one part of the work.
+---`lua/langs/init.lua` explains the fields and maps the keys. Each other file
+---in this folder does one part of the work.
 ---
 ---Commands run from the folder of the nearest `go.mod`, so Go finds the module,
 ---a `go.work` above it and the right toolchain by itself, whatever Neovim's

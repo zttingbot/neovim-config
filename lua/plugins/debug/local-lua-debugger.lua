@@ -1,11 +1,11 @@
 ---local-lua-debugger-vscode: debug Lua files and busted tests.
 ---
 ---Adds Lua to nvim-dap without a plugin of its own.
----`lua/langs/providers/lua/interpreter.lua` explains what the debugger needs and
----which projects are supported. `lua/langs/providers/lua/debug.lua` decides what
----to debug, and `<localleader>d` debugs the test at the cursor. In LuaJIT, so
----also in Neovim, a breakpoint stops again after each Lua function that its line
----calls.
+---`lua/langs/providers/lua/interpreter.lua` explains what the debugger needs
+---and which projects are supported. `lua/langs/providers/lua/debug.lua` decides
+---what to debug, and `<localleader>d` debugs the test at the cursor. In LuaJIT,
+---so also in Neovim, a breakpoint stops again after each Lua function that its
+---line calls.
 ---@see https://github.com/tomblind/local-lua-debugger-vscode
 
 local debugger = require("langs.debug")

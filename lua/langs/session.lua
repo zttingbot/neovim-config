@@ -1,8 +1,8 @@
 ---Runs the commands of each language, one at a time, and keeps what the next
 ---key needs to know about them.
 ---
----A session is `idle`, `running` a command, or `stopping` it because another one
----waits to replace it. Every run ends exactly once, with one of the results
+---A session is `idle`, `running` a command, or `stopping` it because another
+---one waits to replace it. Every run ends exactly once, with one of the results
 ---below.
 
 local output = require("langs.output")

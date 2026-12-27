@@ -25,8 +25,8 @@ function M.parse_line(line, cwd)
   if not file then
     return
   end
-  -- Lines of a trace: an indent, the full path and, unless the call was inlined,
-  -- an offset such as ` +0x88`.
+  -- Lines of a trace: an indent, the full path and, unless the call was
+  -- inlined, an offset such as ` +0x88`.
   local in_trace = line:find("^%s+/") ~= nil and (rest == "" or rest:find("^ %+0x") ~= nil)
   if not in_trace and not vim.startswith(rest, ":") then
     return

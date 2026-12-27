@@ -31,7 +31,7 @@ local KEYS = {
   { "<C-j>", splits("move_cursor_down"), desc = "Go to lower split/pane" },
   { "<C-k>", splits("move_cursor_up"), desc = "Go to upper split/pane" },
   -- Replaces Neovim's default, which clears the search highlight and redraws
-  -- the screen. `<Esc>` clears the highlight instead (`lua/keymaps/core.lua`),
+  -- the screen. `<Esc>` clears the highlight instead (`lua/core/keymaps.lua`),
   -- and `:redraw!` redraws.
   { "<C-l>", splits("move_cursor_right"), desc = "Go to right split/pane" },
 

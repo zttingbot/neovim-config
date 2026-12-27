@@ -121,27 +121,32 @@ func main() {
   t.it("stay responsive while a program that ignores signals stops", function()
     config.open_project({ { "main.go", "package main" }, GO_MOD })
     local elapsed = n.exec_lua(function()
-      local run = require("lang.runner.output").run
-      local language = { name = "Go" }
-      local ignore = "trap '' HUP TERM; echo ready; while :; do sleep 0.1; done"
-      run(language, { "sh", "-c", ignore }, { cwd = "/" }, function()
-        _G.replaced_exited = true
-      end)
+      local sessions = require("langs.session")
+      _G.ended = {}
+      local function run(name, args)
+        sessions.run(sessions.of({ name = "Go" }), {
+          command = { args = args, cwd = "/" },
+          on_end = function(result)
+            table.insert(_G.ended, name .. " " .. result.status)
+          end,
+        })
+      end
+      run("first", { "sh", "-c", "trap '' HUP TERM; echo ready; while :; do sleep 0.1; done" })
       vim.wait(5000, function()
         return vim.iter(vim.api.nvim_list_bufs()):any(function(buf)
           return vim.list_contains(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "ready")
         end)
       end)
       local before = vim.uv.hrtime()
-      run(language, { "echo", "skipped" }, { cwd = "/" }, function()
-        _G.replaced_exited = true
-      end)
-      run(language, { "echo", "replacement" }, { cwd = "/" }, function() end)
+      run("second", { "echo", "skipped" })
+      run("third", { "echo", "replacement" })
       return (vim.uv.hrtime() - before) / 1e6
     end)
     assert(elapsed < 500, ("blocked for %d ms"):format(elapsed))
     expect_output("replacement")
-    t.eq(vim.NIL, n.exec_lua("return _G.replaced_exited or vim.NIL"))
+    t.retry(nil, 5000, function()
+      t.eq({ "second replaced", "first replaced", "third passed" }, n.exec_lua("return _G.ended"))
+    end)
   end)
 
   t.it("list where a panic came from, across a go.work workspace", function()

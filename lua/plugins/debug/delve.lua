@@ -1,13 +1,13 @@
 ---Delve: debug Go packages and tests.
 ---
 ---Adds Go to nvim-dap without a plugin of its own. nvim-dap-go finds neither
----the module nor the test as reliably as `lua/lang/go/target.lua`, which the
----other Go commands use too. `<localleader>d` debugs the test at the cursor.
+---the module nor the test as reliably as `lua/langs/providers/go/target.lua`,
+---which the other Go commands use too. `<localleader>d` debugs the test at the
+---cursor.
 ---@see https://github.com/go-delve/delve/tree/master/Documentation/api/dap
 
-local files = require("lang.runner.files")
-local go_debug = require("lang.go.debug")
-local target = require("lang.go.target")
+local debugger = require("langs.debug")
+local go = require("langs.providers.go")
 
 ---@param config dap.Configuration
 ---@param on_config fun(config: dap.Configuration)
@@ -21,12 +21,8 @@ local function add_output(config, on_config)
   }))
 end
 
----Start Delve, after saving, because it builds from disk.
 ---@param callback fun(adapter: dap.Adapter)
 local function start_delve(callback)
-  if not files.save(target.filetypes) then
-    return
-  end
   local dap = require("dap")
   -- Delve restarts the package it already built, even when asked for another
   -- one. Without this, nvim-dap stops it and starts a new one instead.
@@ -50,7 +46,7 @@ return {
   -- lazy.nvim merges this with the spec in `lua/plugins/debug/nvim-dap.lua`.
   "mfussenegger/nvim-dap",
   opts = {
-    adapters = { go = start_delve },
-    configurations = { go = go_debug.configurations },
+    adapters = { go = debugger.save_first(go, start_delve) },
+    configurations = { go = { debugger.current(go) } },
   },
 }

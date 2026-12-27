@@ -1,4 +1,4 @@
----Keys that two plugins, or a plugin and `lua/keymaps/`, both claim.
+---Keys that two plugins, or a plugin and the config itself, both claim.
 ---
 ---Neovim gives no warning: the last one to map the key wins.
 
@@ -27,10 +27,12 @@ t.describe("keymaps", function()
         end
       end
 
-      claim(dofile(config_dir .. "/lua/keymaps/core.lua"))
-      claim(dofile(config_dir .. "/lua/keymaps/lang.lua"))
-      -- Specs that map their keys in `on_attach` pass them here instead.
-      require("keymaps").map = claim
+      -- The core keymaps and specs with an `on_attach` map their keys directly.
+      vim.keymap.set = function(mode, lhs, _, opts)
+        claim({ { lhs, mode = mode, desc = opts.desc } })
+      end
+      dofile(config_dir .. "/lua/core/keymaps.lua")
+      claim(dofile(config_dir .. "/lua/langs/keymaps.lua"))
       -- Keys in a plugin's own option are left out: they are tables indexed by
       -- key, where Lua keeps only one entry for each.
       for _, path in ipairs(vim.fn.glob(config_dir .. "/lua/plugins/*/*.lua", true, true)) do
@@ -42,11 +44,12 @@ t.describe("keymaps", function()
       end
       -- Two languages may use the same key, because no buffer has both.
       local shared = seen
-      for _, path in ipairs(vim.fn.glob(config_dir .. "/lua/lang/*/init.lua", true, true)) do
+      local languages = vim.fn.glob(config_dir .. "/lua/langs/providers/*/init.lua", true, true)
+      for _, path in ipairs(languages) do
         seen = vim.deepcopy(shared)
         claim(dofile(path).keys or {})
       end
-      return { duplicates = duplicates, found = next(seen) ~= nil }
+      return { duplicates = duplicates, found = next(shared) ~= nil and #languages > 0 }
     end, vim.fn.getcwd())
     t.eq(true, result.found)
     t.eq({}, result.duplicates)

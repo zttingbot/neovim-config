@@ -7,8 +7,6 @@
 ---@see https://github.com/lewis6991/gitsigns.nvim
 ---@see :help gitsigns
 
-local map = require("keymaps").map
-
 ---@param name string function of gitsigns.nvim
 ---@param ... any its arguments
 ---@return function
@@ -79,7 +77,9 @@ return {
   event = { "BufReadPre", "BufNewFile" },
   opts = {
     on_attach = function(bufnr)
-      map(KEYS, bufnr)
+      for _, key in ipairs(KEYS) do
+        vim.keymap.set(key.mode or "n", key[1], key[2], { buffer = bufnr, desc = key.desc })
+      end
     end,
   },
 }

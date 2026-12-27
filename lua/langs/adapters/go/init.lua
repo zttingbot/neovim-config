@@ -7,6 +7,7 @@
 ---@see https://pkg.go.dev/cmd/go
 
 local errors = require("langs.adapters.go.errors")
+local selection = require("langs.adapters.go.selection")
 local test = require("langs.adapters.go.test")
 
 local M = { test = test, parse_line = errors.parse_line }
@@ -40,7 +41,7 @@ end
 function M.target(context)
   local pkg = package_of(context.path, context.root)
   if context.scope == "cursor" then
-    pkg.test = test.names_around(context.node, context.buf)
+    pkg.test = selection.names_around(context.node, context.buf)
     if not pkg.test then
       return nil, "The cursor isn't in a test function"
     end
@@ -103,7 +104,7 @@ M.debug = {
   ---Only one test, benchmark, fuzz test or example.
   ---@param pkg user.go.Package
   test = function(pkg)
-    local args = test.flags(pkg.test, "-test.")
+    local args = selection.flags(pkg.test, "-test.")
     table.insert(args, "-test.v")
     return debug_settings(pkg, "test", args)
   end,

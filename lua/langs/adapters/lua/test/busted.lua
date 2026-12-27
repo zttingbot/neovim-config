@@ -17,7 +17,10 @@ local function script(name)
   return vim.api.nvim_get_runtime_file("lua/langs/adapters/lua/scripts/" .. name, false)[1]
 end
 
----The project's folder, or the file's own outside a project.
+---The project's folder, or the file's own outside a project, so this fits every
+---project.
+---@param path string
+---@return string
 function M.root(path)
   return vim.fs.root(path, ".busted")
     or vim.fs.root(path, function(name)
@@ -49,11 +52,20 @@ local function arguments(file, extra, launcher)
   return args
 end
 
+---Test the file, or the project when `file.test` isn't set. `file.filter`
+---leaves out other tests.
+---@param file user.lua.File
+---@param extra string[] more arguments for busted
+---@return user.langs.Command
 function M.test(file, extra)
   local title = "busted" .. (file.test and " " .. file.test or "")
   return { args = arguments(file, extra), cwd = file.cwd, title = title }
 end
 
+---The command that `test` runs, but started by the launcher.
+---@param file user.lua.File
+---@param launcher string
+---@return string[]
 function M.debug_arguments(file, launcher)
   return arguments(file, {}, launcher)
 end

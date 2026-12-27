@@ -44,7 +44,7 @@ t.describe("keymaps", function()
       end
       -- Two languages may use the same key, because no buffer has both.
       local shared = seen
-      local languages = vim.fn.glob(config_dir .. "/lua/langs/providers/*/init.lua", true, true)
+      local languages = vim.fn.glob(config_dir .. "/lua/langs/languages/*.lua", true, true)
       for _, path in ipairs(languages) do
         seen = vim.deepcopy(shared)
         claim(dofile(path).keys or {})

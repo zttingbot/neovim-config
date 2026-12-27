@@ -1,13 +1,17 @@
 ---Helpers for testing Python projects.
 
 local t = require("test.testutil")
+local config = require("test.helpers")
 
 local M = {}
 
----Packages the Python specs need. Delete `.deps/python` after changing them.
-local PYTHON_PACKAGES = { "pytest==9.2.0", "pytest-cov==7.1.0" }
+---File that marks a folder as a project.
+M.PROJECT = { "pyproject.toml", '[project]\nname = "app"\nversion = "1"' }
 
----Give a project a virtual environment with pytest. All projects share one in
+---Packages the Python specs need. Delete `.deps/python` after changing them.
+local PYTHON_PACKAGES = { "pytest==9.2.0", "pytest-cov==7.1.0", "Django==6.1.4", "pytest-django==4.14.0" }
+
+---Give a project a virtual environment with these. All projects share one in
 ---`.deps/`, which the first test creates. Skip the test if that fails, such as
 ---without a network.
 ---@param dir string
@@ -27,6 +31,15 @@ function M.add_venv(dir)
     t.skip(not works, "can't install pytest")
   end
   assert(vim.uv.fs_symlink(venv, vim.fs.joinpath(dir, ".venv")))
+end
+
+---Create a project with these packages and open its first file.
+---@param files { [1]: string, [2]: string }[] path and content
+---@return string dir
+function M.open_project(files)
+  local dir = config.open_project(files)
+  M.add_venv(dir)
+  return dir
 end
 
 return M

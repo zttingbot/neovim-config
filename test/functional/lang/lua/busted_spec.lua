@@ -1,0 +1,248 @@
+---Testing Lua with busted, and the coverage that LuaCov measures.
+
+local t = require("test.testutil")
+local n = require("test.functional.testnvim")()
+local config = require("test.helpers")
+local lang = require("test.helpers.lang")
+local lua = require("test.helpers.lua")
+
+local expect_output = lang.expect_output
+local expect_quickfix = lang.expect_quickfix
+local marked_lines = lang.marked_lines
+
+---Create a project with busted and LuaCov, and open its first file.
+---@param files { [1]: string, [2]: string }[] path and content
+---@return string dir
+local function open_project(files)
+  local dir = config.open_project(files)
+  lua.add_lua(dir)
+  return dir
+end
+
+t.describe("Lua busted commands", function()
+  t.before_each(config.start)
+
+  t.it("list failed tests, and errors in the code they call", function()
+    local dir = open_project({
+      {
+        "spec/a_spec.lua",
+        [[
+it("fails", function()
+  assert.is_true(false)
+end)
+
+it("has an error", function()
+  require("app").fail()
+end)]],
+      },
+      { "spec/b_spec.lua", "x = = 1" },
+      { "src/app.lua", "return {\n  fail = function()\n    error('no')\n  end,\n}" },
+    })
+    n.feed([[\p]])
+    expect_quickfix(dir, { "spec/a_spec.lua:2", "src/app.lua:3", "spec/a_spec.lua:6" })
+    n.command("edit " .. dir .. "/spec/b_spec.lua")
+    n.feed([[\p]])
+    expect_quickfix(dir, { "spec/b_spec.lua:1" })
+  end)
+
+  t.it("explain that busted is missing", function()
+    config.need_command("lua", "-v")
+    config.open_project({
+      { "spec/a_spec.lua", 'it("a", function() end)' },
+      -- Hides any busted installed on this computer.
+      { "lua", '#!/bin/sh\nexport LUA_PATH="./?.lua"\nexec lua "$@"' },
+    })
+    local lua_path = vim.fs.joinpath(n.fn.expand("%:p:h:h"), "lua")
+    assert(vim.fn.setfperm(lua_path, "rwxr-xr-x") == 1)
+    n.feed([[\p]])
+    t.retry(nil, 5000, function()
+      assert(n.exec_capture("messages"):find("this project's Lua doesn't have busted", 1, true))
+    end)
+  end)
+
+  t.it("explain that LuaCov is missing", function()
+    local dir = open_project({ { "spec/a_spec.lua", 'it("a", function() end)' } })
+    -- Hides the installed LuaCov.
+    local lines = vim.fn.readfile(dir .. "/lua")
+    table.insert(lines, #lines, [[set -- -e 'package.preload["luacov.runner"] = error' "$@"]])
+    vim.fn.writefile(lines, dir .. "/lua")
+    n.feed([[\cp]])
+    t.retry(nil, 5000, function()
+      assert(n.exec_capture("messages"):find("this project's Lua doesn't have LuaCov", 1, true))
+    end)
+  end)
+
+  t.it("mark covered and uncovered lines until cleared, also when a test fails", function()
+    local dir = open_project({
+      { "spec/sign_spec.lua", 'it("a", function()\n  assert.equal(0, require("sign")(1))\nend)' },
+      {
+        "src/sign.lua",
+        "return function(x)\n  -- Why.\n  if x < 0 then\n    return -1\n  end\n\n  return 1\nend",
+      },
+    })
+    n.feed([[\cp]])
+    n.command("edit " .. dir .. "/src/sign.lua")
+    t.retry(nil, 30000, function()
+      t.eq({ 4 }, marked_lines(false))
+    end)
+    t.eq({ 3, 7 }, marked_lines(true))
+    expect_quickfix(dir, { "spec/sign_spec.lua:2" })
+    local left = n.fn.readdir(dir)
+    table.sort(left)
+    t.eq({ "lua", "spec", "src" }, left)
+
+    n.feed([[\cc]])
+    t.eq({}, marked_lines(false))
+    t.eq({}, marked_lines(true))
+  end)
+
+  t.it("cover the test under the cursor, or the project without what `.luacov` excludes", function()
+    local dir = open_project({
+      {
+        "spec/a_spec.lua",
+        [[
+local a = require("a")
+
+it("one", function()
+  a.one()
+end)
+
+it("two", function()
+  a.two()
+end)]],
+      },
+      { "src/a.lua", "local M = {}\nfunction M.one()\n  return 1\nend\nfunction M.two()\n  return 2\nend\nreturn M" },
+      { ".luacov", 'return { exclude = { "_spec$" } }' },
+    })
+    n.feed([[4G\ct]])
+    n.command("edit " .. dir .. "/src/a.lua")
+    t.retry(nil, 30000, function()
+      t.eq({ 6 }, marked_lines(false))
+    end)
+    n.command("edit " .. dir .. "/spec/a_spec.lua")
+    t.eq({}, marked_lines(true))
+    n.feed([[\cm]])
+    n.command("edit " .. dir .. "/src/a.lua")
+    t.retry(nil, 30000, function()
+      t.eq({}, marked_lines(false))
+      assert(vim.list_contains(marked_lines(true), 6))
+    end)
+  end)
+
+  t.it("read a `.luacov` that sets globals, and show the error of a broken one", function()
+    local dir = open_project({
+      { "spec/a_spec.lua", 'it("a", function()\n  require("a")()\nend)' },
+      { "src/a.lua", "return function()\n  return 1\nend" },
+      { ".luacov", 'exclude = { "_spec$" }' },
+    })
+    n.feed([[\cp]])
+    n.command("edit " .. dir .. "/src/a.lua")
+    t.retry(nil, 30000, function()
+      assert(vim.list_contains(marked_lines(true), 2))
+    end)
+    n.command("edit " .. dir .. "/spec/a_spec.lua")
+    t.eq({}, marked_lines(true))
+
+    vim.fn.writefile({ "exclude = {" }, dir .. "/.luacov")
+    n.feed([[\cp]])
+    expect_output(".luacov: ")
+  end)
+
+  t.it("test a file or the project", function()
+    open_project({
+      { "spec/a_spec.lua", 'it("a", function() assert.is_true(require("app")) end)' },
+      { "spec/b_spec.lua", 'it("b", function() end)' },
+      { "src/app.lua", "return true" },
+      -- Must not replace the interpreter.
+      { ".busted", 'return { default = { lua = "false" } }' },
+    })
+    n.feed([[\p]])
+    expect_output("1 success")
+    n.feed([[\m]])
+    expect_output("2 successes")
+  end)
+
+  t.it("test what busted's other names for tests and groups define", function()
+    for _, group in ipairs({ "context", "insulate", "expose" }) do
+      for _, test in ipairs({ "spec", "test" }) do
+        local name = group .. " " .. test
+        open_project({
+          {
+            "spec/a_spec.lua",
+            ([[
+%s("group", function()
+  %s("one", function()
+    print("ran %s")
+  end)
+
+  it("two", function() end)
+end)
+
+it("three", function() end)]]):format(group, test, name),
+          },
+        })
+        n.feed([[3G\t]])
+        expect_output("ran " .. name)
+        expect_output("1 success")
+        -- In the group, outside its tests.
+        n.feed([[5G\t]])
+        expect_output("2 successes")
+      end
+    end
+  end)
+
+  t.it("test only the test or group under the cursor", function()
+    open_project({
+      {
+        "spec/a_spec.lua",
+        [==[
+local add = function(a, b) return a + b end
+
+describe("add (+)", function()
+  it("adds", function()
+    print("ran adds")
+  end)
+
+  it("adds 100% = \"all\"", function()
+    print("ran all")
+  end)
+
+  describe([[of none]], function()
+    it("is 0", function() end)
+    it("is still 0", function() end)
+  end)
+
+  for _, x in ipairs({ 1, 2, 3 }) do
+    it("adds " .. x .. " in a loop", function()
+      add(x, x)
+    end)
+  end
+end)
+
+it("adds", function() end)]==],
+      },
+    })
+    n.feed([[5G\t]])
+    expect_output("ran adds")
+    expect_output("1 success")
+    -- In the indent, on the line that starts the test.
+    n.feed([[8G0\t]])
+    expect_output("ran all")
+    expect_output("1 success")
+    -- In the group, outside its tests.
+    n.feed([[12G\t]])
+    expect_output("2 successes")
+    -- The name isn't known, so every test in the group could be the one.
+    n.feed([[19G\t]])
+    expect_output("7 successes")
+    n.feed([[24G\t]])
+    expect_output("1 success")
+
+    n.feed([[\o]])
+    n.feed([[1G\t]])
+    t.retry(nil, 5000, function()
+      assert(n.exec_capture("messages"):find("The cursor isn't in a test", 1, true))
+    end)
+    t.eq(nil, lang.output())
+  end)
+end)

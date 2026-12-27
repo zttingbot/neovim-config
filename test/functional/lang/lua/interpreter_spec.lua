@@ -8,7 +8,7 @@ local config = require("test.helpers")
 ---@return string[]
 local function find(path)
   return n.exec_lua(function(file)
-    return require("langs.providers.lua.interpreter").find(file)
+    return require("langs.adapters.lua.interpreter").find(file)
   end, path)
 end
 

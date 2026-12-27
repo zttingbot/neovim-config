@@ -27,6 +27,15 @@ function M.expect_output(text)
   end)
 end
 
+---Wait for a message, such as a warning.
+---@param text string
+function M.expect_message(text)
+  t.retry(nil, 30000, function()
+    local messages = n.exec_capture("messages")
+    assert(messages:find(text, 1, true), ("no %q in: %s"):format(text, messages))
+  end)
+end
+
 ---Wait for the quickfix list to hold these places.
 ---@param dir string the project
 ---@param want string[] as `<path in the project>:<line>`

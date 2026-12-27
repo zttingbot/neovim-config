@@ -9,7 +9,7 @@ local config = require("test.helpers")
 local lang = require("test.helpers.lang")
 local python = require("test.helpers.python")
 
-local PROJECT = { "pyproject.toml", '[project]\nname = "app"\nversion = "1"' }
+local PROJECT = python.PROJECT
 
 local expect_ended = lang.expect_ended
 local expect_output = lang.expect_output

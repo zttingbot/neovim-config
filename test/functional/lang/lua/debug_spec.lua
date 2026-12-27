@@ -131,8 +131,13 @@ print(missing.field)]],
   end)
 
   t.it("explains that the debugger doesn't load in Lua 5.5", function()
-    config.need_command("lua", "-e", "assert(_VERSION == 'Lua 5.5')")
-    config.open_project({ { "main.lua", 'print("ran")' } })
+    -- Not `lua`, which has to be older for the other tests.
+    config.need_command("lua5.5", "-v")
+    local dir = config.open_project({
+      { "main.lua", 'print("ran")' },
+      { "lua", '#!/bin/sh\nexec lua5.5 "$@"' },
+    })
+    assert(vim.fn.setfperm(dir .. "/lua", "rwxr-xr-x") == 1)
     n.feed("<Space>dc")
     expect_console("The debugger doesn't load in Lua 5.5")
     expect_ended()

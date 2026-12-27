@@ -1,8 +1,8 @@
 ---Bootstrap and configure lazy.nvim.
 ---
----On first run, clones lazy.nvim (stable branch) into
----`stdpath("data")/lazy/lazy.nvim`, and exits if the clone fails. Then
----imports each category folder under `lua/plugins/`, one file per plugin.
+---On first run, clones lazy.nvim into `stdpath("data")/lazy/lazy.nvim`, at the
+---commit in `lazy-lock.json` like every other plugin, and exits if that fails.
+---Then imports each category folder under `lua/plugins/`, one file per plugin.
 ---`:Lazy` opens the plugin manager window to install, update and check
 ---plugins.
 ---@see https://github.com/folke/lazy.nvim
@@ -12,14 +12,24 @@
 local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
 if not (vim.uv or vim.loop).fs_stat(lazypath) then
   local lazyrepo = "https://github.com/folke/lazy.nvim.git"
-  local out = vim.fn.system({ "git", "clone", "--filter=blob:none", "--branch=stable", lazyrepo, lazypath })
+  local lockfile = vim.fn.stdpath("config") .. "/lazy-lock.json"
+  local commit = vim.json.decode(table.concat(vim.fn.readfile(lockfile), "\n"))["lazy.nvim"].commit
+  local out = vim.fn.system({ "git", "clone", "--filter=blob:none", "--no-checkout", lazyrepo, lazypath })
+  if vim.v.shell_error == 0 then
+    out = vim.fn.system({ "git", "-C", lazypath, "checkout", "--detach", commit })
+  end
   if vim.v.shell_error ~= 0 then
+    -- The next start would take an incomplete clone for a finished one.
+    vim.fn.delete(lazypath, "rf")
     vim.api.nvim_echo({
-      { "Failed to clone lazy.nvim:\n", "ErrorMsg" },
+      { "Failed to install lazy.nvim:\n", "ErrorMsg" },
       { out, "WarningMsg" },
-      { "\nPress any key to exit..." },
     }, true, {})
-    vim.fn.getchar()
+    -- Without a UI, as in CI, no key would ever come.
+    if #vim.api.nvim_list_uis() > 0 then
+      vim.api.nvim_echo({ { "\nPress any key to exit..." } }, true, {})
+      vim.fn.getchar()
+    end
     os.exit(1)
   end
 end

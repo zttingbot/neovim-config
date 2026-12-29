@@ -60,17 +60,11 @@ Lua is 5.4 because the debugger doesn't support 5.5 yet. Language servers, forma
 - `:Lazy update` updates plugins and writes the new commits to `lazy-lock.json`. Commit that file to pin the same versions on every machine.
 - `:MasonToolsUpdate` updates language servers, formatters, linters and debuggers.
 
-## Add a language
+## Language support
 
-Every language has the same keys. Adding one means saying what they run; `lua/langs/init.lua` explains the design, and `lua/langs/types.lua` every field and function. Go is the simplest example to follow.
+In Go, Lua and Python, the same `<localleader>` keys build, run, serve, test and debug the current file, where the language supports it. You learn one set of keys, and each project still uses its own tools.
 
-1. **Tools:** add the parser to `lua/core/parsers.lua`, and the language server, formatter, linter and debugger to `lua/core/tools.lua`. Choose the formatter in `lua/plugins/coding/conform.lua`, and override server settings in `after/lsp/<server>.lua`.
-2. **Adapter:** in `lua/langs/adapters/<language>/`, write the functions that find what a command acts on, build the commands and read their output. They only return values, and never save, ask or start anything.
-3. **Config:** in `lua/langs/config/<language>.lua`, put those functions together as a `user.langs.Language`. Only `name`, `filetypes`, `scopes`, `target` and `parse_line` are required. A key appears when the language has what it needs.
-4. **Keys:** attach them in `after/ftplugin/<filetype>.lua` with `require("langs").attach(require("langs.config.<language>"))`.
-5. **Debugger:** add a file to `lua/plugins/debug/` that registers it with nvim-dap.
-6. **Tests:** add specs in `test/functional/langs/<language>/`, and the language to `test/functional/langs/config_spec.lua`.
-7. **Runtime:** add it to the `mise use` command above for users, and to `mise.ci.toml` for CI, where a skipped test counts as a failure.
+A shared engine saves the files, runs the command, shows its output and lists the errors. Each language only says what to run, so adding one doesn't change the engine. [`lua/langs/README.md`](lua/langs/README.md) explains the design and how to add a language.
 
 ## Test
 

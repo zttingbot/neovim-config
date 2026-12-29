@@ -60,7 +60,8 @@ t.describe("first start", function()
     local repo, commit = create_repo()
     local result, lazypath = bootstrap(repo, commit)
     t.eq(0, result.code, result.stderr)
-    t.eq("locked", vim.trim(result.stderr))
+    -- Neovim 0.12 prints to stderr, and 0.13 to stdout.
+    t.eq("locked", vim.trim(result.stdout .. result.stderr))
     t.eq(commit, git("-C", lazypath, "rev-parse", "HEAD"))
   end)
 

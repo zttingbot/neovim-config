@@ -91,7 +91,11 @@ function M.cover(language, target)
   local folder = vim.fn.tempname()
   runner.start(language, function()
     local test = tool.test(target, measure.args(folder))
-    return vim.tbl_extend("force", test, { env = measure.env and measure.env(folder) })
+    if not measure.env then
+      return test
+    end
+    local env = vim.tbl_extend("force", test.env or {}, measure.env(folder))
+    return vim.tbl_extend("force", test, { env = env })
   end, {
     on_start = function()
       vim.fn.mkdir(folder, "p")

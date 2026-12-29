@@ -17,21 +17,13 @@
 ---@see https://github.com/lunarmodules/luacov
 ---@see https://github.com/tomblind/local-lua-debugger-vscode
 
+local vim_usage = require("langs.adapters.lua.vim_usage")
+
 local M = {}
 
 ---Not nlua, the usual way to run busted in Neovim: it reads its input after the
 ---script ends, so a debugged test would never finish.
 local NEOVIM = { "nvim", "-l" }
-
----Where code reads a field of `vim`. A text search would also find it in
----strings and comments, and in fields of other tables with that name.
-local NEOVIM_USES = vim.treesitter.query.parse(
-  "lua",
-  [[
-    (dot_index_expression table: (identifier) @name (#eq? @name "vim"))
-    (bracket_index_expression table: (identifier) @name (#eq? @name "vim"))
-  ]]
-)
 
 ---@param path string
 ---@return boolean
@@ -42,12 +34,7 @@ local function uses_neovim(path)
   end
   local text = file:read("*a")
   file:close()
-  -- Most files of other projects never mention it, so don't parse those.
-  if not text:find("vim", 1, true) then
-    return false
-  end
-  local tree = assert(vim.treesitter.get_string_parser(text, "lua"):parse())[1]
-  return NEOVIM_USES:iter_captures(tree:root(), text)() ~= nil
+  return vim_usage.uses_neovim(text)
 end
 
 ---Whether any module in the project's `lua` folder uses Neovim. A spec may not

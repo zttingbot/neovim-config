@@ -11,7 +11,9 @@
 local M = { name = "make test" }
 
 ---Folder whose Makefile runs the tests, by the variable that chooses the
----framework's version.
+---framework's version. Nothing when there is none, so another tool is used.
+---@param path string
+---@return string?
 function M.root(path)
   return vim.fs.root(path, function(name, dir)
     local makefile = vim.fs.joinpath(dir, name)
@@ -30,6 +32,11 @@ local function quote(value)
   return (value:gsub('[\\"$`]', "\\%0"):gsub("%$", "$$"))
 end
 
+---Test the file, or the project when `file.test` isn't set. `file.filter`
+---leaves out other tests. Takes no more arguments, because only coverage would
+---add them.
+---@param file user.lua.File
+---@return user.langs.Command
 function M.test(file)
   local args = { "make", "test" }
   if file.test then
@@ -41,6 +48,9 @@ function M.test(file)
   return { args = args, cwd = file.cwd, title = "make test" .. (file.test and " " .. file.test or "") }
 end
 
+---Debugging isn't supported.
+---@return nil
+---@return string reason
 function M.debug_arguments()
   return nil, "Debugging only works with busted tests, but these run with `make test`"
 end

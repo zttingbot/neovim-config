@@ -68,10 +68,17 @@ end
 
 ---pytest's name for a test, such as `test_a.py::TestA::test_b`. Parameters are
 ---only known at run time, so a parametrized test runs with all of them.
+---@param path string from the project's folder
+---@param names string[] classes and function, outermost first; empty for the file
+---@return string
 function M.test_name(path, names)
   return table.concat(vim.list_extend({ path }, names), "::")
 end
 
+---Test what `file.test` names, or the project when it isn't set.
+---@param file user.python.File
+---@param extra string[] more arguments for pytest
+---@return user.langs.Command
 function M.test(file, extra)
   -- As a module, so tests can import from the project's folder.
   local args = vim.list_extend({ file.python, "-m", "pytest" }, extra)
@@ -79,7 +86,8 @@ function M.test(file, extra)
   return { args = args, cwd = file.cwd, title = "pytest" .. (file.test and " " .. file.test or "") }
 end
 
----@param project user.python.File
+---Test only what failed last time, or everything when nothing did.
+---@param project user.python.File with no `test`
 ---@return user.langs.Command
 function M.test_last_failures(project)
   local command = M.test(project, { "--last-failed" })
@@ -87,6 +95,9 @@ function M.test_last_failures(project)
   return command
 end
 
+---What debugpy starts to run the same tests as `test`.
+---@param file user.python.File
+---@return table
 function M.debug(file)
   -- `-s` shows what the test prints while it runs.
   return { module = "pytest", args = { "-s", file.test } }

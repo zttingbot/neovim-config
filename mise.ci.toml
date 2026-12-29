@@ -1,0 +1,11 @@
+# Tools for `.github/workflows/ci.yml`. mise reads this file only when MISE_ENV
+# is "ci", so it doesn't change versions on your machine. The workflow sets the
+# Neovim version, because it tests several.
+
+[tools]
+go = "1.27.4"
+lua = ["5.4.9", "5.5.1"]
+node = "24"
+python = "3.13"
+fzf = "latest"
+tree-sitter = "latest"

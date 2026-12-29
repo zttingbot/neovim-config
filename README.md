@@ -60,6 +60,12 @@ Lua is 5.4 because the debugger doesn't support 5.5 yet. Language servers, forma
 - `:Lazy update` updates plugins and writes the new commits to `lazy-lock.json`. Commit that file to pin the same versions on every machine.
 - `:MasonToolsUpdate` updates language servers, formatters, linters and debuggers.
 
+## Language support
+
+In Go, Lua and Python, the same `<localleader>` keys build, run, serve, test and debug the current file, where the language supports it. You learn one set of keys, and each project still uses its own tools.
+
+A shared engine saves the files, runs the command, shows its output and lists the errors. Each language only says what to run, so adding one doesn't change the engine. [`lua/langs/README.md`](lua/langs/README.md) explains the design and how to add a language.
+
 ## Test
 
 `make test` runs every test, and `make test TEST_FILE=test/functional/langs/<language>` only those for one language. The first run downloads Neovim's test framework and any packages the language tests need. Tests whose tools aren't installed are skipped. The Lua tests also need [LuaRocks](https://luarocks.org), which mise installs with Lua.

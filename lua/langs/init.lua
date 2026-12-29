@@ -1,15 +1,7 @@
 ---Language commands: the same keys build, run, serve, test and debug the
 ---current file in every language, with the project's own tools.
 ---
----Languages differ in what they run, not in what happens around it: saving,
----showing the output, listing the errors. So that part exists once, in
----`lua/langs/engine/`, and knows no language. `lua/langs/config/` says what
----each language runs, apart from `lua/langs/adapters/`, which has the details
----of how, because the first is what changes often.
----
----An adapter only returns values: it may read files, but it never saves, asks,
----warns or starts anything. So the same file and cursor always give the same
----command.
+---`lua/langs/README.md` explains the design and how to add a language.
 ---
 ---The keys are attached from `after/ftplugin/` because Neovim's own filetype
 ---files run later than `ftplugin/` here and would overwrite `b:undo_ftplugin`.

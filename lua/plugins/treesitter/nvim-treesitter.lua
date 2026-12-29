@@ -3,7 +3,8 @@
 ---Treesitter parses each buffer into a syntax tree, which Neovim uses for
 ---highlighting and folding that follow the code's structure. Neovim bundles
 ---parsers for only a few languages; this plugin downloads and compiles the
----rest and adds a treesitter-based 'indentexpr'.
+---rest, listed in `lua/core/parsers.lua`, and adds a treesitter-based
+---'indentexpr'.
 ---
 ---Uses the `main` branch, the rewrite for Neovim 0.12+. Compiling parsers
 ---needs the tree-sitter CLI (tree-sitter-cli) and a C compiler; check both
@@ -12,47 +13,7 @@
 ---@see :help nvim-treesitter
 ---@see :help treesitter
 
----Parsers to install. Missing ones are installed in the background at
----startup, so this list is what makes a parser part of the config on every
----machine; `:TSInstall` alone installs on the current machine only.
----
----Entries are language names, not filetypes (`tsx` for typescriptreact,
----`bash` for sh). To find the name for the current buffer:
----  `:lua =vim.treesitter.language.get_lang(vim.bo.filetype)`
----Neovim already bundles c, lua, markdown, query, vim and vimdoc.
-local PARSERS = {
-  -- Shell and config formats
-  "bash",
-  "json",
-  "toml",
-  "yaml",
-
-  -- Git: `git diff` output and the buffers git opens in the editor
-  "diff",
-  "git_rebase", -- `git rebase -i` todo list
-  "gitcommit",
-
-  -- Programming languages
-  "go",
-  "gomod", -- `go.mod`
-  "gosum", -- `go.sum`
-  "gowork", -- `go.work`
-  "python",
-
-  -- Web
-  "css",
-  "html",
-  "javascript",
-  "tsx",
-  "typescript",
-
-  -- Injections: never a buffer's own language; they highlight code embedded
-  -- in another one
-  "jsdoc", -- `/** @param */` comments in JavaScript and TypeScript
-  "luadoc", -- `---@type` annotations in Lua
-  "luap", -- Lua patterns in `string.match`, `gsub`, ...
-  "regex", -- regex literals in JavaScript, Python, ...
-}
+local parsers = require("core.parsers")
 
 ---@type LazySpec
 return {
@@ -74,7 +35,7 @@ return {
       once = true,
       desc = "Install missing treesitter parsers",
       callback = function()
-        require("nvim-treesitter").install(PARSERS)
+        require("nvim-treesitter").install(parsers)
       end,
     })
 

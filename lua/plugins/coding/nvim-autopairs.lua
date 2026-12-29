@@ -7,20 +7,40 @@
 ---@see https://github.com/windwp/nvim-autopairs
 ---@see :help nvim-autopairs
 
----@param name string function of nvim-autopairs
----@return function
-local function autopairs(name)
-  return function()
-    return require("nvim-autopairs")[name]()
+---@return string
+local function delete_pair()
+  return require("nvim-autopairs").autopairs_bs()
+end
+
+---Whether the buffer has indent rules for a new line at the cursor.
+---@return boolean
+local function has_indent_rules()
+  if vim.bo.indentexpr ~= "" or vim.bo.cindent then
+    return true
   end
+  -- 'smartindent' only has rules for braces.
+  local col = vim.api.nvim_win_get_cursor(0)[2]
+  return vim.bo.smartindent and vim.api.nvim_get_current_line():sub(col, col) == "{"
+end
+
+---After a new line, the plugin reindents the closing character. Without indent
+---rules, Neovim would indent it as C code, which puts a `)` two levels too
+---deep. So skip that step there, and it keeps the indent of the line above.
+---@return string
+local function open_block()
+  local keys = require("nvim-autopairs").completion_confirm()
+  if not has_indent_rules() then
+    keys = keys:gsub(vim.pesc(vim.keycode("<Cmd>normal! ====<CR>")), "")
+  end
+  return keys
 end
 
 ---`replace_keycodes` is off because the functions return keys already encoded.
 ---@type LazyKeysSpec[]
 local KEYS = {
   -- Between a pair: delete both characters, or open an indented block.
-  { "<BS>", autopairs("autopairs_bs"), mode = "i", expr = true, replace_keycodes = false, desc = "Delete pair" },
-  { "<CR>", autopairs("completion_confirm"), mode = "i", expr = true, replace_keycodes = false, desc = "Open block" },
+  { "<BS>", delete_pair, mode = "i", expr = true, replace_keycodes = false, desc = "Delete pair" },
+  { "<CR>", open_block, mode = "i", expr = true, replace_keycodes = false, desc = "Open block" },
   -- Right after an opening character: pick where to put its closing one (end of
   -- the next word, expression, ...) to wrap existing text. Press the letter
   -- shown at that place, or `$` for the end of the line.
